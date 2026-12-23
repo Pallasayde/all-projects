@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Notice Collections</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+/* Layout idea: a green-bar ledger sheet. Ledger header on top, the building as a walled floor plan in the middle, a file card for the selected collector below. */
+:root{
+  --paper:#e9efe2; --bar:#dde7d3; --panel:#f9fbf5; --ink:#1b2922; --muted:#586a5f;
+  --wall:#1b2922; --carpet:#c5d1bb; --partition:#8a9a8c; --desk:#b48a55;
+  --stamp:#bf3427; --cash:#1c7445; --ar:#9a5a12;
+  --display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#131a16; --bar:#18211c; --panel:#1c2620; --ink:#e3eade; --muted:#93a398;
+    --wall:#9aab9f; --carpet:#232e27; --partition:#55665a; --desk:#7d5f3a;
+    --stamp:#f0705f; --cash:#62d093; --ar:#e3a552; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131a16; --bar:#18211c; --panel:#1c2620; --ink:#e3eade; --muted:#93a398;
+  --wall:#9aab9f; --carpet:#232e27; --partition:#55665a; --desk:#7d5f3a;
+  --stamp:#f0705f; --cash:#62d093; --ar:#e3a552; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--paper);
+  background-image:repeating-linear-gradient(to bottom,transparent 0 28px,var(--bar) 28px 56px);
+  color:var(--ink); font-family:var(--body); font-size:15px; line-height:1.35;
+  -webkit-tap-highlight-color:transparent; overflow:hidden;
+}
+main{max-width:520px;height:100%;margin:0 auto;padding:0 12px;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--stamp);outline-offset:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ledger header */
+header{position:relative;z-index:30;flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px 8px;
+  background:var(--paper);margin:0 -12px;padding:8px 12px 6px;border-bottom:2px solid var(--ink)}
+.cashbox{display:flex;flex-direction:column;min-width:0}
+#cash{color:var(--cash);font-size:clamp(17px,5.4vw,24px);font-weight:600;line-height:1.1;white-space:nowrap}
+.rates{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--partition);padding-top:4px}
+.rates div{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:0;white-space:nowrap}
+.rates div+div{border-left:1px solid var(--partition)}
+.rates .lbl{font-size:9px;letter-spacing:.05em}
+.rates .num{font-size:12px;font-weight:600}
+#arIn{color:var(--ar)} #feeDay{color:var(--cash)}
+header .day{justify-self:end;margin:0;display:grid;grid-template-columns:auto auto;column-gap:6px;min-width:0}
+header .day dt{text-align:right}
+header .day dd{margin:0;text-align:right;color:var(--ink);font-weight:600}
+header h1{min-width:0}
+.clock{appearance:none;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:50%}
+.clock svg{width:56px;height:56px;display:block}
+.clock .face{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+.clock .tick{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.clock .h-day{stroke:var(--ar);stroke-width:5;stroke-linecap:round}
+.clock .h-sec{stroke:var(--cash);stroke-width:2.5;stroke-linecap:round}
+.clock .hub{fill:var(--ink)}
+.clock .pz{fill:var(--stamp);opacity:0}
+.clock-lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);height:12px}
+.clock.paused .face{fill:var(--bar)}
+.clock.paused .pz{opacity:.9}
+.clock.paused .clock-lbl{color:var(--stamp);font-weight:600}
+body.paused .person.busy{animation-play-state:paused}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(17px,5.2vw,24px);line-height:.95;margin:0;letter-spacing:.01em;text-transform:uppercase}
+h1 span{color:var(--stamp)}
+.day b{color:var(--ink)}
+.day{font-family:var(--mono);font-size:10.5px;line-height:1.35;color:var(--muted);text-align:right;white-space:nowrap}
+.hud{display:grid;grid-template-columns:1.2fr 1fr 1fr;border:2px solid var(--ink);background:var(--panel)}
+.hud div{padding:7px 9px;border-left:1px solid var(--ink);min-width:0}
+.hud div:first-child{border-left:0}
+.lbl{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.hud .num{font-size:17px;font-weight:600;white-space:nowrap}
+#cash{color:var(--cash);font-size:21px}
+#ar{color:var(--ar)}
+.status{font-size:12.5px;color:var(--muted);min-height:17px}
+.status b{color:var(--ink);font-weight:600}
+
+/* client card */
+.client{background:var(--panel);border:1px solid var(--ink);padding:8px 11px;display:flex;flex-direction:column;gap:5px}
+.client-top{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:10px;row-gap:2px;align-items:baseline}
+.client-id{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;min-width:0}
+.client-type{white-space:nowrap;display:inline-flex;align-items:baseline;gap:7px}
+.client-dot{color:var(--muted)}
+.client-liq{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.client-liq b{font-weight:600}
+.client-name{font-weight:600}
+.client-terms{font-size:12.5px;color:var(--muted)}
+.client-terms b{color:var(--ink);font-weight:600}
+.client-terms b.neg{color:var(--stamp)}
+.inv{position:relative}
+.inv-track{display:flex;height:16px;background:var(--bar);border:1px solid var(--partition);overflow:hidden}
+.inv-track i{flex:none;height:100%;box-shadow:inset -1px 0 0 rgba(0,0,0,.22);transition:width .5s ease}
+.inv-lbl{position:absolute;top:2px;z-index:1;padding-left:4px;color:#fff;text-shadow:0 0 2px #000,0 0 1px #000;font-family:var(--mono);font-size:11px;font-weight:600;line-height:13px;white-space:nowrap;pointer-events:none;
+  font-variant-numeric:tabular-nums}
+#invOld{left:0;transition:transform .5s ease}
+#invNew{left:0;color:var(--cash);opacity:0}
+#invNew.show{animation:fadeup 2.2s ease-out forwards}
+@keyframes fadeup{0%{opacity:0;transform:translateY(4px)}12%{opacity:1;transform:none}65%{opacity:1}100%{opacity:0;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.inv-track i,#invOld{transition:none}#invNew.show{animation-duration:1.6s}}
+.bar{height:7px;background:var(--bar);border:1px solid var(--partition);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:var(--ar)}
+.bar.green i{background:var(--cash)}
+.bar.red i{background:var(--stamp)}
+
+/* building */
+.building{border:5px solid var(--wall);background:var(--carpet)}
+.room-tag{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.office{padding:7px 9px 8px;display:grid;grid-template-columns:58px 1fr;gap:6px 10px;align-items:start}
+.scene{position:relative;height:80px}
+.ceo-desk{position:absolute;left:2px;right:2px;top:27px;height:18px;background:var(--desk);border-radius:3px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18)}
+.scene .person{position:absolute;left:50%;margin-left:-15px}
+.scene .ceo{top:4px}
+.scene .guest{top:54px}
+.chair{position:absolute;left:50%;top:54px;width:24px;height:20px;margin-left:-12px;border:2px dashed var(--partition);border-radius:6px}
+.office-ui{display:flex;flex-direction:column;gap:5px;min-width:0}
+.office-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.callrow{display:flex;gap:6px}
+.callrow .primary{flex:1;padding:6px 10px;min-width:0}
+#dialBtn{flex:none;padding:6px 9px;font-size:13px;text-align:center}
+#dialBtn.on{background:var(--cash);border-color:var(--cash);color:var(--panel);box-shadow:0 3px 0 var(--ink)}
+#dialBtn.on small{color:var(--panel)}
+.office-note{font-size:12px;color:var(--muted);min-height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.floor{padding:9px 10px 12px;display:flex;flex-direction:column;gap:8px}
+.cubes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cube{appearance:none;background:transparent;border:3px solid var(--partition);border-bottom:0;border-radius:2px 2px 0 0;
+  padding:0 4px 6px;min-height:104px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
+.cube .desk{width:100%;height:16px;background:var(--desk);box-shadow:inset 0 0 0 2px rgba(0,0,0,.18);margin-bottom:4px}
+.cube.sel{border-color:var(--stamp);background:color-mix(in srgb,var(--panel) 55%,transparent)}
+.cube.empty{border-style:dashed;justify-content:center;padding-top:6px}
+.cube.empty:disabled{opacity:.55;cursor:default}
+.cname{font-weight:600;font-size:13px;line-height:1.1}
+.cmeta{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.2}
+.hire-plus{font-family:var(--display);font-weight:900;font-size:20px;text-transform:uppercase;letter-spacing:.04em}
+.hire-cost{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--cash)}
+.away{width:24px;height:20px;border:2px dashed var(--partition);border-radius:6px;margin:1px 0}
+
+/* people, seen from above: shoulders + head */
+.person{width:30px;height:20px;border-radius:10px;background:var(--shirt,#456);position:relative;flex:none;
+  box-shadow:0 0 0 1.5px rgba(0,0,0,.25)}
+.person::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;
+  background:var(--hair,#2a211b);box-shadow:0 0 0 1.5px rgba(0,0,0,.25)}
+.person.busy{animation:bob .7s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.person.busy{animation:none}}
+
+/* buttons */
+.btn{appearance:none;border:2px solid var(--ink);background:var(--panel);padding:9px 11px;font-weight:600;font-size:14px;
+  border-radius:3px;box-shadow:0 3px 0 var(--ink);text-align:left;line-height:1.2}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn:disabled{opacity:.5;cursor:default;box-shadow:0 3px 0 var(--partition);border-color:var(--partition)}
+.btn small{display:block;font-weight:400;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary small{color:var(--paper);opacity:.8}
+
+/* file card for the selected collector */
+.card{background:var(--panel);border:1px solid var(--ink);border-top:6px solid var(--stamp);padding:10px 11px;display:flex;flex-direction:column;gap:8px}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card-name{font-family:var(--display);font-weight:900;font-size:22px;text-transform:uppercase;letter-spacing:.03em}
+.pips{display:flex;gap:4px}
+.pips i{width:13px;height:13px;border:2px solid var(--ink);border-radius:50%}
+.pips i.on{background:var(--stamp);border-color:var(--stamp)}
+.card p{margin:0;font-size:13.5px}
+.card .muted{color:var(--muted)}
+.banner{border:3px double var(--stamp);color:var(--stamp);padding:8px 10px;font-weight:600;font-size:13.5px;background:var(--panel)}
+.banner strong{font-family:var(--display);font-size:18px;letter-spacing:.06em;text-transform:uppercase;display:block}
+footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+footer button{appearance:none;border:1px solid var(--partition);background:transparent;padding:5px 9px;border-radius:3px;font-size:12px;font-family:var(--mono)}
+footer button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+footer .sp{flex:1}
+.office-ups{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.office-ups .btn{font-size:12.5px;padding:5px 8px}
+.office-ups .btn small{font-size:11px}
+.office-foot{grid-column:1/-1;font-size:12px;color:var(--muted);min-height:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.raise-btn{flex:none;border-color:var(--stamp);color:var(--stamp);box-shadow:0 3px 0 var(--stamp);padding:4px 9px!important;font-size:12.5px!important}
+.lvx{font-family:var(--mono);font-size:12px;color:var(--stamp);margin-left:4px;white-space:nowrap}
+.ask{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--panel);background:var(--stamp);border-radius:8px;padding:0 4px;vertical-align:1px}
+.score{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--panel);background:var(--ink);border-radius:3px;padding:0 4px;margin-left:3px}
+.client-risk{font-size:12px;font-weight:600;color:var(--stamp)}
+.liq.good,.stats dd.good{color:var(--cash)} .liq.bad,.stats dd.bad{color:var(--stamp)}
+.assign-list .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.btn.slim .muted{color:var(--muted);font-weight:400}
+.namebtn{appearance:none;background:none;border:0;padding:0;margin:0;color:inherit;text-align:left;cursor:pointer;
+  text-decoration:underline dotted var(--partition);text-underline-offset:4px}
+.namebtn:not(.card-name){font:inherit;text-transform:inherit;letter-spacing:inherit}
+.card-head:has(.rename){flex-wrap:wrap}
+.cand-head:has(.rename){flex-wrap:wrap}
+.cand-head h2:has(.rename){flex:1 1 100%;min-width:0}
+.namebtn .pen{font-family:var(--body);font-size:.6em;color:var(--muted);margin-left:6px;vertical-align:.25em}
+.rename{flex:1 1 100%;min-width:0;max-width:100%;display:flex;gap:6px;align-items:center;font-family:var(--body);text-transform:none;letter-spacing:0}
+.rename input{font:600 16px var(--body);color:var(--ink);background:var(--panel);border:2px solid var(--ink);border-radius:3px;padding:5px 8px;flex:1;min-width:0}
+.rename .btn{padding:6px 10px}
+.raise-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toast p{margin:0}
+.toast p+p{margin-top:4px;padding-top:4px;border-top:1px dashed var(--partition)}
+.office-foot b{color:var(--ink)}
+.neg{color:var(--stamp)!important}
+.toast{font-size:12.5px;background:var(--panel);border:1px dashed var(--cash);padding:6px 9px;color:var(--ink)}
+/* clients list */
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.section-head .btn{padding:6px 10px;font-size:13px}
+.clients{display:flex;flex-direction:column;gap:8px}
+.client{cursor:pointer}
+.client:hover{border-color:var(--stamp)}
+.client:focus-visible{outline:3px solid var(--stamp);outline-offset:2px}
+.client-staff{font-size:12px;color:var(--muted)}
+.client-staff b{color:var(--ink);font-weight:600}
+.client-staff.none{color:var(--stamp)}
+.inv-old{left:0;transition:transform .5s ease}
+.inv-new{left:0;opacity:0}
+.inv-new.show{animation:fadeup 2.2s ease-out forwards}
+@media (prefers-reduced-motion:reduce){.inv-old{transition:none}}
+.cube .cclient{font-size:10.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ceo-for{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:2px solid var(--ink);border-radius:3px;padding:3px 6px;min-width:0;max-width:100%}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px}
+.chips .k{color:var(--muted);margin-right:2px}
+.chip{font-size:11.5px;font-weight:600;padding:1px 7px;border:1.5px solid var(--partition);border-radius:10px;line-height:1.35}
+.chip.good{border-color:var(--cash);color:var(--cash)}
+.chip.bad{border-color:var(--stamp);color:var(--stamp)}
+.chip.match{background:var(--cash);border-color:var(--cash);color:var(--panel)}
+/* modal sheets: the header (and its clock) stays above them */
+.modal{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#0b120e 50%,transparent);display:flex;justify-content:center;align-items:flex-start;
+  padding:calc(var(--hh,96px) + 10px) 12px 16px;overflow-y:auto}
+.sheet{background:var(--paper);border:2px solid var(--ink);width:100%;max-width:496px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.sheet h2{font-family:var(--display);font-weight:900;font-size:24px;line-height:1;text-transform:uppercase;margin:0;letter-spacing:.03em}
+.sheet .intro{font-size:13.5px;margin:0;color:var(--muted)}
+.sheet .intro b{color:var(--ink)}
+.cand{background:var(--panel);border:1px solid var(--ink);padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+.cand-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cand-name{font-family:var(--display);font-weight:900;font-size:20px;text-transform:uppercase;letter-spacing:.03em}
+.cand p{margin:0;font-size:13px}
+.tbar{display:block;position:relative;height:6px;margin-top:4px;background:var(--bar);border:1px solid var(--ink)}
+.tbar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);transition:width .25s linear}
+.tbar s{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 4px);opacity:.55}
+.tbar b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--stamp)}
+.tlbl{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:1px}
+.pay-wrap{display:flex;flex-direction:column;flex:1;min-width:0}
+.tbar.pay{height:5px;margin-top:3px;max-width:200px}
+.tbar.pay i{background:var(--stamp)}
+.meter{height:7px;background:var(--bar);border:1px solid var(--partition);position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--cash)}
+.meter::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1.5px solid var(--ink)}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:13.5px}
+.stats dt{color:var(--muted)}
+.stats dd{margin:0;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.btn.danger{border-color:var(--stamp);color:var(--stamp);box-shadow:0 3px 0 var(--stamp)}
+.btn.armed{background:var(--stamp);color:var(--panel)}
+.btn.slim{padding:7px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1}
+.assign-list{display:flex;flex-direction:column;gap:6px;border-left:3px solid var(--partition);padding-left:8px}
+.assign-list .btn.cur{border-color:var(--cash);box-shadow:0 3px 0 var(--cash)}
+.sheet.pop{animation:pop .2s ease-out}
+@keyframes pop{from{transform:scale(.35);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet.pop{animation:none}}
+.sheet .card{border:0;padding:0;background:none}
+/* tabs and panes */
+.office-box{flex:none;margin-top:8px}
+.tabs{flex:none;display:flex;gap:3px;margin-top:8px;overflow-x:auto;border-bottom:2px solid var(--ink);scrollbar-width:none}
+.tab{appearance:none;flex:none;border:2px solid var(--ink);border-bottom:0;background:var(--bar);padding:5px 6px 4px;font-family:var(--display);font-weight:700;
+  font-size:clamp(12.5px,3.6vw,14px);text-transform:uppercase;letter-spacing:.02em;border-radius:3px 3px 0 0;white-space:nowrap;color:var(--muted)}
+.tab.on{background:var(--ink);color:var(--paper)}
+.tab.expand{margin-left:auto;border-color:var(--cash);color:var(--cash);background:var(--panel)}
+.scroller{flex:1;min-height:0;overflow-y:auto;padding:10px 0 18px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.pane{display:flex;flex-direction:column;gap:8px}
+.room{border:5px solid var(--wall);background:var(--carpet);padding:9px 10px 12px;display:flex;flex-direction:column;gap:8px;position:relative}
+.fx{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--panel) 60%,transparent);padding:6px 8px}
+.fx dt{font-weight:600;color:var(--ink)}
+.fx dd{margin:0}
+.crit{position:absolute;pointer-events:none;font-family:var(--display);font-weight:900;font-size:17px;color:var(--stamp);white-space:nowrap;
+  text-shadow:0 1px 0 var(--panel),0 -1px 0 var(--panel);animation:crit 1.1s ease-out forwards;z-index:2}
+@keyframes crit{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-22px)}}
+@media (prefers-reduced-motion:reduce){.crit{animation-duration:.6s}}
+.slot{background:var(--panel);border:1px solid var(--ink);padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.slot .who{font-weight:600}
+.slot .muted{color:var(--muted)}
+.btn.slotbtn{display:flex;flex-direction:column;gap:2px}
+.picks{display:flex;flex-direction:column;gap:6px}
+.btn.pick{display:flex;align-items:center;gap:8px}
+.btn.pick .box{width:16px;height:16px;border:2px solid var(--ink);border-radius:3px;flex:none;display:inline-grid;place-items:center;font-size:12px;line-height:1}
+.btn.pick.on .box{background:var(--cash);border-color:var(--cash);color:var(--panel)}
+.btn.soon{border-style:dashed}
+.ceo-tasks{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ceo-task:nth-child(5){grid-column:1/-1}
+.ceo-task{appearance:none;border:2px solid var(--ink);background:var(--panel);border-radius:3px;padding:4px 7px;text-align:left;font-weight:600;font-size:12.5px;line-height:1.15;box-shadow:0 2px 0 var(--ink)}
+.ceo-task small{display:block;font-weight:400;font-size:10.5px;color:var(--muted);font-family:var(--mono)}
+.ceo-task.on{background:var(--ink);color:var(--paper)}
+.ceo-task.on small{color:var(--paper);opacity:.8}
+.ceo-effect{font-size:12px;color:var(--ink);line-height:1.3;min-height:16px}
+.crit.sett{color:#2a7fb0}
+.nego{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--ink);padding:8px 10px}
+.nego .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.slider{display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:600}
+.slider .ends{display:flex;align-items:center;gap:8px;font-weight:400}
+.slider .ends small{font-size:11px;color:var(--muted);width:30px}
+.slider .ends small:last-child{text-align:right}
+.slider input{flex:1;accent-color:var(--ink)}
+.up-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--ink);padding:7px 10px}
+.up-row .t{font-weight:600;font-size:13.5px}
+.up-row .d{font-size:12px;color:var(--muted)}
+.up-row .btn{flex:none;padding:6px 10px;font-size:13px}
+.up-row.owned{opacity:.6}
+.office-btns{display:flex;gap:5px;flex:none}
+.office-btns .btn{white-space:nowrap}
+.office-btns .btn{padding:4px 8px;font-size:12.5px}
+.inbox-btn{flex:none;padding:4px 9px!important;font-size:12.5px!important;display:inline-flex;align-items:center;gap:4px}
+.warn{width:15px;height:15px;vertical-align:-2px;flex:none}
+.dollar{color:var(--cash);font-weight:900;font-family:var(--mono)}
+.talk{color:var(--cash);font-weight:900;font-family:var(--mono);letter-spacing:-1px}
+.talkask{background:var(--cash)}
+.boosted{color:var(--cash);font-size:10px;vertical-align:1px}
+.talk-btn{border-color:var(--cash);color:var(--cash)}
+.confirm{border:1px dashed var(--stamp);padding:8px;margin:6px 0}.confirm p{margin:0 0 6px}
+.boost-tag{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--panel);background:var(--cash);border-radius:3px;padding:0 4px;letter-spacing:0;text-transform:none}
+.complaint{border-left:6px solid #e0a800}
+.complaint.cfpb{border-left-color:#e07000}
+.complaint.law{border-left-color:var(--stamp)}
+.missed li{margin:4px 0;font-size:13px}
+.missed{margin:0;padding-left:18px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="cashbox"><span class="lbl">Cash <span class="boost-tag" id="boostTag" hidden></span></span><span class="num" id="cash">$0.00</span></div>
+    <button class="clock" id="clock" data-act="clock" aria-pressed="false" aria-label="Pause game">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="face" cx="32" cy="32" r="29"/>
+        <g id="ticks"></g>
+        <line class="h-day" id="hDay" x1="32" y1="32" x2="32" y2="15"/>
+        <line class="h-sec" id="hSec" x1="32" y1="36" x2="32" y2="7"/>
+        <circle class="hub" cx="32" cy="32" r="3.2"/>
+        <rect class="pz" x="24" y="41" width="5" height="11" rx="1"/><rect class="pz" x="35" y="41" width="5" height="11" rx="1"/>
+      </svg>
+      <span class="clock-lbl" id="clockLbl">Day 1</span>
+    </button>
+    <dl class="day"><dt>Recovered</dt><dd id="recd"></dd><dt>Fees</dt><dd id="fees"></dd><dt>Liquidation</dt><dd id="liq"></dd></dl>
+    <div class="rates" aria-label="Per-day rates">
+      <div><span class="lbl">AR in/day</span><span class="num" id="arIn"></span></div>
+      <div><span class="lbl">AR out/day</span><span class="num" id="arOut"></span></div>
+      <div><span class="lbl">Fees/day</span><span class="num" id="feeDay"></span></div>
+    </div>
+  </header>
+
+  <section class="building office-box" aria-label="CEO's office">
+    <div class="office">
+      <div class="scene" aria-hidden="true">
+        <div class="person ceo" id="ceoFig" style="--shirt:#2b2f3a;--hair:#8b8f96"></div>
+        <div class="ceo-desk"></div>
+        <div class="chair" id="guestChair"></div>
+        <div class="person guest" id="guestFig" hidden></div>
+      </div>
+      <div class="office-ui">
+        <div class="office-top">
+          <span class="room-tag">CEO's office</span>
+          <span class="office-btns"><button class="btn slim" id="boostBtn" data-act="boosts" hidden></button></span>
+        </div>
+        <div class="ceo-tasks" id="ceoTasks" role="group" aria-label="CEO task"></div>
+        <div class="ceo-effect" id="ceoEffect"></div>
+        <div class="bar red" id="ceoBarWrap" hidden><i id="ceoBar"></i></div>
+        <div class="office-note" id="officeNote"></div>
+      </div>
+      <div class="office-foot"><span class="pay-wrap"><span id="payroll"></span><span class="tbar pay" id="payBar"><i></i></span></span><span class="office-btns"><button class="btn slim" id="upsBtn" data-act="ups"></button><button class="btn slim inbox-btn" id="inboxBtn" data-act="inbox" hidden></button></span></div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs" aria-label="Departments"></nav>
+
+  <div class="scroller" id="scroller">
+    <div class="toast" id="toast" hidden></div>
+    <section class="pane" id="pane-clients" aria-label="Clients">
+      <div class="section-head">
+        <span class="room-tag">Clients</span>
+        <button class="btn slim" id="prosBtn" data-act="prospects" hidden></button>
+      </div>
+      <div class="clients" id="clients"></div>
+    </section>
+    <section class="pane" id="pane-col" hidden><div class="room" id="room-col"><div class="room-tag">Collections floor</div><div class="cubes" id="cubes-col"></div></div></section>
+    <section class="pane" id="pane-hr" hidden><div class="room" id="room-hr"><div class="room-tag">Human Resources</div><dl class="fx" id="fx-hr"></dl><div class="cubes" id="cubes-hr"></div></div></section>
+    <section class="pane" id="pane-it" hidden><div class="room" id="room-it"><div class="room-tag">Information Technology</div><dl class="fx" id="fx-it"></dl><div class="cubes" id="cubes-it"></div></div></section>
+    <section class="pane" id="pane-cs" hidden><div class="room" id="room-cs"><div class="room-tag">Client Services</div><dl class="fx" id="fx-cs"></dl><div class="cubes" id="cubes-cs"></div></div></section>
+    <section class="pane" id="pane-comp" hidden><div class="room" id="room-comp"><div class="room-tag">Compliance</div><dl class="fx" id="fx-comp"></dl><div class="cubes" id="cubes-comp"></div></div></section>
+    <footer>
+      <span class="devsp" hidden>Dev speed</span>
+      <button class="devsp" data-act="dev" data-speed="1" id="sp1" hidden>1×</button>
+      <button class="devsp" data-act="dev" data-speed="5" id="sp5" hidden>5×</button>
+      <button class="devsp" data-act="dev" data-speed="25" id="sp25" hidden>25×</button>
+      <span class="sp"></span>
+      <button data-act="reset" id="reset">Reset game</button>
+    </footer>
+  </div>
+</main>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script>
+/* ---------- tuning: everything worth balancing lives here ---------- */
+const T = {
+  DAY: 20,                          // seconds per in-game day
+  MULT_DROP: 0.05, MULT_GAIN: 0.01, MULT_MIN: 0.30,   // client confidence
+  CANCEL_AT: 0.50, CANCEL_DAYS: 30, // a client at or below 50% confidence for 30 days in a row cancels
+  SEED_CASH: 60,                    // the game starts with this much cash
+  CEO_CALL: 0.5,                    // Make Calls: the CEO works at half your average collector's rate
+  CEO_STANDIN: 3, CEO_LEAD: 0.05, CEO_TRAIN_CUT: 0.03,   // stand-in score; leader +5% to every task in the dept (1 where a task has nobody)
+  BASE_CUBES: 6, ROW: 3,
+  HIRE_COST: {col:[10, 50, 150, 400, 1000, 2500], hr:[500], it:[500], cs:[500], comp:[500]},   // past the list, each hire costs 2× the one before
+  // Collector rate at level n = average of (base × RATIO) and (base + ADD); wages use the same rule with WAGE_ADD.
+  // Past level 5 the tables keep growing ×1.5 per level. Stars sit between levels.
+  RATIO: [1, 1.6, 2.4, 3.6, 5.4], ADD: [0, 3, 7, 13, 22], WAGE_ADD: [0, 15, 35, 65, 110], GROW: 1.5,
+  BASE_WAGE: {col:25, hr:40, it:45, cs:40, comp:40},
+  SUPPORT_WAGE_GROWTH: 0.85,        // HR, IT, CS and Compliance get 85% of the collector wage curve's increase from training
+  TRAIN_COST: [30, 90, 250, 700], TRAIN_TIME: [15, 30, 60, 120],   // levels 1→2 … 4→5
+  LEVEL_COST_GROW: 2.8, LEVEL_TIME_GROW: 2,   // level 5→6 costs 700×2.8 and takes 120×2s, and so on
+  STAR_VALUE: 0.1, STAR_COST: 0.15, STAR_TIME: 0.2,   // a star = 10% of the next level's gain, for 15% of its cost and 20% of its time
+  APT_BONUS: 0.05,
+  // Quirks: odds of 0/1/2 quirks shift with Staffing; quirkless hires are 15% cheaper, each quirk adds 3% per quality point
+  QUIRK_ODDS: {two:0.10, none:0.20, step:0.005, twoMax:0.30, noneMin:0.05, qual:0.02}, QUIRKLESS_WAGE: 0.85, QUIRK_WAGE: 0.03,
+  // Score meters (real seconds; time away counts, paused time doesn't). Decaying averages by half-life; flat 24-hour averages in 30-minute buckets.
+  METER_HALF: {},   // decaying-average meters for other tasks were tried 2026-11-20 and reverted
+  DAY_TASKS: ["staffing", "extensions", "reconciliation"],   // these use their average over the last game day (game time, so pausing can't game them)
+  FLAT_TASKS: ["validation", "fdcpa", "legal", "documentation"], FLAT_BUCKET: 1800, FLAT_SLOTS: 49, FLAT_WINDOW: 86400,
+  // Task Score: each HR/IT employee's power = (B + effective level) × quirks; effective level = level (+0.1 per star) + 2 with an aptitude
+  POWER_BASE: {hr:4, it:0, cs:4, comp:4}, APT_LEVELS: 2,
+  STAFFING: 0.99, BENEFITS: 0.01, PAYROLL: 0.99,   // per score point
+  RECON_LOSS: 0.97, RECON_GAIN: 0.10,          // Reconciliation, per point: confidence loss ×0.97; recovery +10%
+  NEGO_STEP: 0.02, NEGO_MAX: 0.5, NEGO_FEE: 0.2,  // Negotiation: slider range ±2% per point (max ±50%); +10% volume costs 2% of the fee rate (no floor: more volume always pays)
+  SETT_STEP: 0.01, SETT_MAX: 0.5, SETT_AR: 3, SETT_FEE: 0.6, SETT_FEE_STEP: 0.005, SETT_FEE_MAX: 0.9,   // Settlement
+  EXT_STEP: 0.02,                               // Extensions: age-out limits +2% per point
+  SOFT_TIME: 1.5, SOFT_STEP: 0.95,
+  CRIT_STEP: 0.012, CRIT_SIZE: 2,   // Skiptrace: every collector gets 1.2% crit chance per score point (max 100%); a crit doubles that second's AR
+  SQL_STEP: 0.01,
+  OFFLINE_BASE: 0.05, OFFLINE_STEP: 0.005, AWAY_GRACE: 30, OFFLINE_CAP: 8 * 3600,
+  // Chat requests (replaced raises 2026-11-21): first ask after 90 days, then a 15% chance each day; a request waits 5 days.
+  CHAT_AFTER: 90, CHAT_CHANCE: 0.15, CHAT_EXPIRE: 5, CHAT_DECLINE_WAIT: 30, CHAT_BENEFITS: 0.02,
+  CHATS: [{secs:30, boost:0.20, weeks:2, wait:60}, {secs:120, boost:0.25, weeks:6, wait:90}],
+  PROSPECT_AT: 10000, EXPAND_AT: 20000, EXPAND_COST: 5000, EXPAND_GROWTH: 2.5,
+  // Compliance: one complaint per real calendar day once you first reach 6 clients at once
+  COMP_AT: 6, READY_BUCKET: 30 * 60 * 1000, READY_SLOTS: 48, READY_HALF: 9,   // readiness effect = 1 − 0.5^(24-hour average score ÷ 9); buckets also track play time for Gamer
+  LEGAL_MAX: 0.6, DOC_MAX: 0.5,                // Legal Expert cuts resolve time and cost by up to 60%; Documentation softens sanctions by up to 50%
+  SEV_FEE: [0.25, 0.5, 1.0], FEE_MIN: 25,       // pay to resolve: this many days of average fees (BBB, CFPB, Lawsuit)
+  SEV_CEO: [2, 4, 7], SEV_DEPT_HRS: [2, 4, 8], // or tie up the CEO for this many game days / cost Compliance this many hours of its 24-hour averages (held 24 hours)
+  FINE_MULT: 2, FINE_FLOOR: 1.25, SANC_CONF: 0.20, SANCTION_CAP: 4,
+  BOOST_WEEKS: [10, 30, 60, 90, 120], BOOST_STRENGTH: 30, BOOST_BANK: 7, HOLD_EVERY: 7, HOLD_MAX: 4
+};
+const WEEK = 7;
+const TYPES = {commercial:"Commercial", financial:"Financial", medical:"Medical", judicial:"Judicial", education:"Education"};
+const DEPTS = {
+  col:{name:"Collectors", title:"Collector", desc:"3 more collector cubicles"},
+  hr:{name:"HR", title:"HR", desc:"Staffing, Benefits, Payroll and Development"},
+  it:{name:"IT", title:"IT", desc:"Training Software, Skiptrace, SQL and Agency Website"},
+  cs:{name:"Client Services", tab:"CS", title:"Client Services", desc:"Reconciliation, Negotiation, Settlement and Extensions"},
+  comp:{name:"Compliance", tab:"Comp", title:"Compliance", desc:"Validation, FDCPA, Legal Expert and Documentation"}
+};
+const TASKS = {
+  hr:{staffing:{name:"Staffing", desc:"Cheaper hires and better candidates"}, benefits:{name:"Benefits", desc:"Collectors work faster; chat boosts last longer"},
+      payroll:{name:"Payroll", desc:"Every collector costs less"}, development:{name:"Development", desc:"Adds a training slot"}},
+  it:{software:{name:"Training Software", desc:"Trains several people at once"},
+      skip:{name:"Skiptrace", desc:"Collectors sometimes land critical hits"}, sql:{name:"SQL", desc:"Raises every client's fee rate"},
+      website:{name:"Agency Website", desc:"Debtors pay online while you're away"}},
+  cs:{reconciliation:{name:"Reconciliation", desc:"Clients lose confidence slower and regain it faster"}, negotiation:{name:"Negotiation", desc:"Adjust each client's list size and frequency"},
+      settlement:{name:"Settlement", desc:"Collectors sometimes settle: 3× AR, smaller fees"}, extensions:{name:"Extensions", desc:"Accounts take longer to age out"}},
+  comp:{validation:{name:"Validation", desc:"Fresher AR makes complaints milder"}, fdcpa:{name:"FDCPA", desc:"Better-trained staff make complaints milder"},
+      legal:{name:"Legal Expert", desc:"Resolving complaints takes less time and money"}, documentation:{name:"Documentation", desc:"Softens sanctions; enough staff rules some out"}}
+};
+const CEO_TASKS = {calls:{name:"Make Calls", dept:"col"}, chat:{name:"Walk the Floor", dept:"hr"}, sheets:{name:"Spreadsheets", dept:"it"}, lunch:{name:"Client Lunches", dept:"cs"}, regs:{name:"Read the Regulations", dept:"comp"}};
+const SEVS = [{name:"BBB Complaint", cls:"bbb"}, {name:"CFPB Complaint", cls:"cfpb"}, {name:"Lawsuit", cls:"law"}];
+const WARN = '<svg class="warn" viewBox="0 0 16 16" aria-label="Complaint"><path d="M8 1.2 15.3 14.6H.7z" fill="#f2b705" stroke="#5a4300" stroke-width="1" stroke-linejoin="round"/><rect x="7.2" y="5.4" width="1.6" height="5.2" fill="#1b2922"/><rect x="7.2" y="11.6" width="1.6" height="1.6" fill="#1b2922"/></svg>';
+const UPGRADES = [
+  {id:"coffee", name:"Coffee maker", cost:25, desc:"Collectors work 3% faster", speed:0.03},
+  {id:"headsets", name:"Headsets", cost:60, desc:"Collectors work 4% faster", speed:0.04},
+  {id:"cooler", name:"Water cooler", cost:120, desc:"Staff ask to chat 10% more often", chatFreq:1.1},
+  {id:"monitor", name:"Second monitor", cost:200, desc:"CEO tasks are 15% stronger", ceo:0.15},
+  {id:"whiteboard", name:"Whiteboard", cost:350, desc:"Training takes 5% less time", train:0.95},
+  {id:"chairs", name:"Ergonomic chairs", cost:500, desc:"Collectors work 5% faster", speed:0.05},
+  {id:"printer", name:"Label printer", cost:800, desc:"Hiring costs 5% less", hire:0.95},
+  {id:"fridge", name:"Break room fridge", cost:1200, desc:"Chats take 10% less time", chatTime:0.9},
+  {id:"plants", name:"Office plants", cost:1800, desc:"Clients regain confidence 50% faster", conf:0.5},
+  {id:"map", name:"Wall map", cost:2500, desc:"One more prospect each week", pros:1}
+];
+const DEFAULT_TASK = {hr:"staffing", it:"sql", cs:"reconciliation", comp:"validation"};
+const QUIRKS = {   // q = quality (1–5): drives Staffing odds and the wage premium. d = which department can roll it.
+  team:{name:"Team Player", q:4, d:"all", text:"+5% for each coworker on the same client or task"},
+  lone:{name:"Lone Wolf", q:2, d:"all", text:"+10% when alone on their client or task"},
+  specialist:{name:"Specialist", q:2, d:"all", text:"Aptitude bonus doubled; −5% on anything else"},
+  generalist:{name:"Generalist", q:2, d:"all", text:"Never has aptitudes; +3% everywhere"},
+  mentor:{name:"Mentor", q:2, d:"all", text:"Coworkers on the same client or task get +3%; the Mentor gets −5%"},
+  fast:{name:"Fast Learner", q:3, d:"all", text:"Trains 25% faster"},
+  bigfish:{name:"Big Fish", q:2, d:"all", text:"+10% while their level is in the company's top 20%; −10% otherwise"},
+  ambitious:{name:"Ambitious", q:3, d:"all", text:"+8% always; their chats with you take 1.5× as long"},
+  hustler:{name:"Hustler", q:3, d:"col", text:"+10% while their client's projected liquidation is under 100%"},
+  grinder:{name:"Grinder", q:2, d:"col", text:"+10% while working AR older than half its age-out limit; −5% on fresher AR"},
+  lucky:{name:"Lucky", q:2, d:"col", text:"Crit chance is Skiptrace's or 5%, whichever is higher, +2%"},
+  closer:{name:"Closer", q:2, d:"col", text:"Settlement chance is the task's or 5%, whichever is higher, +2%"},
+  growth:{name:"Growth Mindset", q:2, d:"hr", text:"+5% for every empty cubicle in the company"},
+  fullhouse:{name:"Full House", q:2, d:"hr", text:"+10% when there are no empty cubicles in the company"},
+  peace:{name:"Scheduler", q:2, d:"hr", text:"+10% while anyone is waiting to talk with you"},
+  analyst:{name:"Data Analyst", q:3, d:"it", text:"+2% for each expected collector crit per second (max +20%)"},
+  tinker:{name:"Tinkerer", q:2, d:"it", text:"+10% while anyone is in training"},
+  gamer:{name:"Gamer", q:2, d:"it", text:"+1% for every 3 minutes you've played in the last 24 hours (max +20%)"},
+  fire:{name:"Firefighter", q:3, d:"cs", text:"+10% while any client is below 100% confidence"},
+  eloquent:{name:"Eloquent", q:2, d:"cs", text:"Up to +10%, the further every client's Negotiation sliders sit from default"},
+  complete:{name:"Completionist", q:2, d:"cs", text:"+5% for each client with no AR on hand"},
+  book:{name:"By the Book", q:3, d:"comp", text:"+10% while your complaint streak is 7 days or longer"},
+  night:{name:"Night Watch", q:2, d:"comp", text:"Counts double toward Compliance's 24-hour averages while you're away"}
+};
+const CHAT_LINES = {
+  general:["wants to talk about where they see themselves in five years.", "has an idea for a process improvement.", "wants feedback on how they've been doing lately.",
+    "would like to talk through a rough week.", "read a business book over the weekend and has thoughts.", "wants to pitch a small change to the office layout."],
+  col:["wants your advice on their talk-offs.", "had a tough call and wants to debrief.", "thinks they've found a better way to open a call.",
+    "wants to role-play a hard payment negotiation.", "wants advice on a debtor who keeps breaking their promises to pay."],
+  hr:["wants to run a new onboarding checklist by you.", "wants to talk about morale on the collections floor.", "wants your take on a tricky interview candidate.", "has thoughts on next year's benefits package."],
+  it:["is excited about a new development in cybersecurity and wants to discuss how the agency could use it.", "wants to walk you through a script that automates a boring report.",
+    "thinks the phone system needs an upgrade and has a plan.", "wants to talk about cleaning up the client database."],
+  cs:["wants to prep with you before a big client call.", "has an idea for a quarterly client newsletter.", "wants to talk through a client who's been unhappy lately.", "thinks a better pitch deck would win more business."],
+  comp:["wants to brief you on new CFPB guidance.", "wants to review the call-recording policy with you.", "found a gap in the dispute process and wants to fix it.", "wants to plan a Reg F refresher for the floor."],
+  quirk:{team:"wants to organize a team lunch and needs your blessing.", lone:"wants to explain why they work best with the door closed.", specialist:"wants to go even deeper on the thing they're best at.",
+    generalist:"wants to try their hand at something new this month.", mentor:"wants to talk about how the newer hires are doing.", fast:"finished the training material early and wants more.",
+    bigfish:"wants to talk about what it takes to be the best in the building.", ambitious:"has a lot of questions about your job.", hustler:"is worried a client is falling behind and wants a game plan.",
+    grinder:"wants to talk strategy on the oldest accounts in the file.", lucky:"swears they have a system for picking which accounts to call.", closer:"wants to talk about settlement offers that actually close.",
+    growth:"has ideas for filling the empty desks.", fullhouse:"wants to celebrate having every desk filled.", peace:"wants to set up a better system for your calendar.",
+    analyst:"built a chart they're very proud of.", tinker:"took the copier apart and has a proposal.", gamer:"wants to tell you about a game that's basically just this office.",
+    fire:"wants to tell you how they calmed down an angry client.", eloquent:"rewrote the standard client letter and wants your opinion.", complete:"wants to celebrate clearing a client's whole file.",
+    book:"noticed people skipping steps and wants to talk about it.", night:"was here late last night and noticed something."},
+  apt:{commercial:"wants to talk about getting past a business's gatekeeper.", financial:"wants to go over a tricky charged-off credit card account.", medical:"wants advice on debtors who are confused by their insurance.",
+    judicial:"wants to talk through an account with a court judgment.", education:"has an idea for reaching recent graduates.",
+    staffing:"wants to share where they've been finding great candidates.", benefits:"has a proposal for a wellness program.", payroll:"found a way to shave hours off payroll processing.",
+    development:"wants to build a training track for new collectors.", software:"wants to demo a new e-learning module.", skip:"wants to show off a new skiptracing data source.",
+    sql:"wrote a query that turned up something interesting.", website:"wants your feedback on a website redesign.", reconciliation:"wants to go over a client's statements with you.",
+    negotiation:"wants to talk through terms for an upcoming client renewal.", settlement:"wants your sign-off on a new settlement guideline.", extensions:"thinks a client would give you more time if you asked the right way.",
+    validation:"wants to review how validation notices are going out.", fdcpa:"wants to quiz you on the FDCPA.", legal:"wants to brief you on a recent court ruling.", documentation:"wants to show you the new filing system."}
+};
+const QUIRK_EXCL = [["team", "lone"], ["specialist", "generalist"], ["lone", "mentor"], ["growth", "fullhouse"]];
+const FIRST = ["Dana","Marcus","Priya","Lou","Tessa","Omar","Bea","Hank","Rosa","Glen","Imani","Walt","Nadia","Curtis","June","Felix","Tamsin","Raj",
+  "Darla","Eugene","Mei","Vince","Opal","Hector","Lacey","Dwayne","Sunita","Earl","Kendra","Boris","Yolanda","Arturo","Wren","Gus","Lorna",
+  "Theo","James","Michael","John","Robert","David","William","Richard","Joseph","Thomas","Christopher","Charles","Daniel","Matthew","Anthony",
+  "Mark","Steven","Andrew","Donald","Joshua","Paul","Kevin","Kenneth","Brian","Timothy","Ronald","Jason","George","Edward","Jeffrey","Jacob",
+  "Ryan","Nicholas","Gary","Eric","Jonathan","Stephen","Larry","Justin","Benjamin","Scott","Brandon","Samuel","Alexander","Gregory","Patrick",
+  "Jack","Frank","Raymond","Dennis","Aaron","Tyler","Jerry","Jose","Nathan","Adam","Henry","Zachary","Douglas","Peter","Noah","Ethan","Kyle",
+  "Christian","Jeremy","Austin","Keith","Sean","Terry","Roger","Dylan","Walter","Gerald","Jordan","Gabriel","Carl","Bryan","Jesse","Logan",
+  "Lawrence","Elijah","Arthur","Bruce","Harold","Billy","Liam","Alan","Juan","Joe","Mason","Lucas","Randy","Willie","Wayne","Vincent","Caleb",
+  "Albert","Luke","Isaac","Bradley","Cameron","Mary","Patricia","Jennifer","Linda","Elizabeth","Barbara","Susan","Jessica","Karen","Sarah",
+  "Lisa","Nancy","Sandra","Ashley","Emily","Kimberly","Michelle","Donna","Margaret","Carol","Betty","Amanda","Melissa","Deborah","Stephanie",
+  "Rebecca","Sharon","Cynthia","Laura","Amy","Kathleen","Angela","Emma","Shirley","Dorothy","Brenda","Nicole","Pamela","Samantha","Anna",
+  "Olivia","Katherine","Christine","Debra","Rachel","Maria","Carolyn","Janet","Heather","Diane","Julie","Catherine","Victoria","Joyce",
+  "Lauren","Kelly","Christina","Helen","Joan","Hannah","Judith","Andrea","Evelyn","Megan","Cheryl","Ruth","Virginia","Sophia","Madison",
+  "Jacqueline","Abigail","Isabella","Teresa","Sara","Charlotte","Janice","Kathryn","Martha","Gloria","Ann","Judy","Amber","Danielle","Denise",
+  "Grace","Julia","Natalie","Diana","Marilyn","Brittany","Beverly","Alice","Theresa","Jean","Kayla","Alexis","Frances","Ava","Tiffany","Lori"];
+const PLACES = ["Cedar","Bridger","Bluebird","Granite","Ironwood","Clearwater","Washington","Springfield","Franklin","Greenville","Bristol","Clinton","Middletown","Fairview","Salem","Madison","Georgetown"];
+const CLIENT_NAMES = {
+  commercial:["{P} Self Storage","{P} Apartments","{P} Fitness","{P} Equipment Rental","{P} Property Management"],
+  financial:["{P} Credit Union","{P} Auto Finance","{P} Card Services","{P} Lending","{P} Savings Bank"],
+  medical:["{P} Family Dental","{P} Urgent Care","{P} Imaging","{P} Pediatrics","{P} Physical Therapy"],
+  judicial:["{P} County Court","City of {P} Parking","{P} Municipal Court","{P} County Tolls","{P} Traffic Court"],
+  education:["{P} Community College","{P} Coding Bootcamp","{P} Beauty Academy","{P} Flight School","{P} Trade Institute"]
+};
+const SHIRTS = ["#3f6fa8","#a8543f","#6b8f3a","#8a5aa8","#c08a2a","#3a8f8a","#b2475f","#4d5a99","#7a6a3a","#2f7d5b"];
+const HAIR = ["#2a211b","#5b3a1e","#111","#b9893c","#6b2a1a","#3a3a3a","#8c8c8c"];
+const KEY = "final-notice-v1";
+
+const DEV_SPEED = false;   // dev speed buttons hidden for real playtests; set true to bring them back
+let paused = false, secAngle = 0, S, FX, speed = 1, dirty = true, selected = null, last = performance.now(), lastRender = 0, tab = "clients";
+let confirmEnd = null, dayInitPending = false, meterInitPending = false, QC = {empty:0, bigCut:Infinity, raise:false, training:false, lowConf:false, zero:0, streak7:false, analyst:0, gamer:0, eloq:0, behind:{}};
+let lastCompCheck = 0, M = null, modalDirty = false, lastModal = 0, assignOpen = false, armedKey = null, armedAt = 0, simulating = false, hiddenAt = null;
+
+/* ---------- small helpers ---------- */
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const choose = a => a[Math.floor(Math.random() * a.length)];
+function sample(arr, n){ const a = arr.slice(), out = []; while(out.length < n && a.length) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return out; }
+function weighted(pairs){ let s = 0; for(const p of pairs) s += p[1]; let r = Math.random() * s; for(const p of pairs){ r -= p[1]; if(r <= 0) return p[0]; } return pairs[pairs.length-1][0]; }
+function money(n){
+  if(n < 0) return "-" + money(-n);
+  if(n >= 1e6) return "$" + (n/1e6).toFixed(2) + "M";
+  if(n >= 1e4) return "$" + Math.round(n).toLocaleString("en-US");
+  return "$" + n.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function short(n){ return n >= 1e6 ? "$" + (n/1e6).toFixed(2) + "M" : n >= 1e4 ? "$" + (n/1e3).toFixed(1) + "K" : "$" + Math.round(n).toLocaleString("en-US"); }
+function tiny(n){ return n >= 1e6 ? "$" + +(n/1e6).toFixed(1) + "M" : n >= 1e4 ? "$" + Math.round(n/1e3) + "K" : "$" + Math.round(n).toLocaleString("en-US"); }
+function whole(n){ return n >= 1e6 ? "$" + (n/1e6).toFixed(2) + "M" : "$" + Math.floor(n).toLocaleString("en-US"); }
+function pct(x){ return (Math.round(x * 1000) / 10) + "%"; }
+function secs(s){ s = Math.round(s); return s >= 3600 ? Math.floor(s/3600) + "h " + Math.floor(s % 3600 / 60) + "m" : s >= 60 ? Math.floor(s/60) + "m" + (s % 60 ? " " + (s % 60) + "s" : "") : s + "s"; }
+function r1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function num(x){ return +x.toFixed(1) + ""; }
+function days(n){ return n + (n === 1 ? " day" : " days"); }
+const styleCache = new WeakMap();
+function setStyle(el, prop, v){ let c = styleCache.get(el); if(!c) styleCache.set(el, c = {}); if(c[prop] !== v){ c[prop] = v; el.style[prop] = v; } }
+function setText(el, v){ if(el.textContent !== v) el.textContent = v; }
+function setHTML(el, v){ if(el._h !== v){ el._h = v; el.innerHTML = v; } }
+
+/* ---------- state ---------- */
+function gym(){ return {id:1, name:"Iron Temple Fitness", type:"commercial", freq:1, amt:1800, fee:0.15, age:30, start:1,
+  batches:[], mult:1, returned:0, recovered:0, fees:0, lowDays:0, negSize:0, negFreq:0, acc:0}; }
+function fresh(){
+  const g = gym(); g.batches.push({day:1, amt:g.amt});
+  return {cash:T.SEED_CASH, day:1, dayT:0, t:0, earned:0, recovered:0, todayRec:0, todayList:g.amt, todayFees:0, hist:[],
+    clients:[g], staff:[], rows:[], ceoTask:"calls", ups:{}, nextId:100, prospects:[], prosUnlocked:false, prosLiq:null, candidates:null,
+    expUnlocked:false, requests:[], compUnlocked:false, compDay:null, complaints:[], streak:0, holds:0, boosts:[], boostLeft:0,
+    ceoBusyUntil:0, compBusyUntil:0, chat:null, mclock:0, ema:{}, flat:{}, pen:[], play:{}, gclock:0, gring:{}, paySaved:0, stamp:Date.now()};
+}
+function normalize(s){            // bring an older save up to the current shape
+  s.t ??= 0; s.nextId ??= 100; s.hist ??= []; s.todayRec ??= 0; s.todayList ??= 0; s.todayFees ??= 0;
+  s.recovered ??= (s.earned || 0) / 0.15;
+  if(!Array.isArray(s.clients)){
+    const g = gym();
+    g.batches = Array.isArray(s.batches) ? s.batches : (s.ar > 0 ? [{day:s.day, amt:s.ar}] : []);
+    g.mult = s.mult ?? 1; g.returned = s.returned ?? 0; g.recovered = s.recovered; g.fees = s.earned || 0;
+    s.clients = [g];
+    delete s.batches; delete s.ar; delete s.mult; delete s.returned;
+  }
+  for(const c of s.clients){
+    c.lowDays ??= 0; c.negSize ??= 0; c.negFreq ??= 0;
+    if(typeof c.acc !== "number" || !(c.acc >= 0)) c.acc = (((s.day - c.start) % c.freq) + c.freq) % c.freq / c.freq;   // where it is in its listing cycle (also repairs a broken value)
+  }
+  for(const k of ["auto", "pitch", "speed", "ceoClient", "autoDial", "call", "callDur"]) delete s[k];   // the old hand-worked accounts are gone
+  s.ceoTask ??= "calls"; s.ups ??= {};
+  if(Array.isArray(s.collectors)){
+    s.collectors.forEach((c, i) => {
+      if(c.base === undefined) Object.assign(c, {id:s.nextId++, base:5, apts:[], quirks:[], w0:T.BASE_WAGE.col,
+        client:s.clients[0].id, shirt:SHIRTS[i % SHIRTS.length], hair:HAIR[i % HAIR.length]});
+    });
+    s.staff = s.collectors; delete s.collectors;
+  }
+  s.staff ??= [];
+  for(const e of s.staff){
+    e.dept ??= "col"; e.stars ??= 0; e.wageMult ??= 1; e.hired ??= s.day; e.chatAt ??= e.raiseAt ?? e.hired + T.CHAT_AFTER; delete e.raiseAt;
+    if(e.train && !e.train.slot) e.train.slot = "ceo";
+    if(e.task === "dialer") e.task = "sql";
+  }
+  if(Array.isArray(s.candidates)) s.candidates = {dept:"col", list:s.candidates};
+  s.prospects ??= []; s.prosUnlocked ??= false; s.prosLiq ??= null; s.candidates ??= null;
+  s.rows ??= []; s.expUnlocked ??= false; s.requests ??= []; s.chat ??= null;
+  for(const r of s.requests) r.line ??= null;   // old raise requests become chat requests (line filled in on start)
+  s.compUnlocked ??= false; s.compDay ??= null; s.complaints ??= []; s.streak ??= 0; s.holds ??= 0; s.boosts ??= []; s.boostLeft ??= 0;
+  s.ceoBusyUntil ??= 0; s.compBusyUntil = 0; delete s.ready;
+  if(s.mclock === undefined){ s.mclock = 0; s.ema = {}; s.flat = {}; s.pen = []; meterInitPending = true; }   // meters start full at today's assignments
+  s.ema ??= {}; s.flat ??= {}; s.pen ??= []; s.play ??= {}; s.paySaved ??= 0;
+  if(s.gclock === undefined){ s.gclock = 0; s.gring = {}; dayInitPending = true; }
+  for(const e of s.staff) e.quirks = (e.quirks || []).filter(q => QUIRKS[q]);   // Pick Me is gone
+  return s;
+}
+
+/* ---------- levels (uncapped; stars between levels past 5) ---------- */
+function lvName(e){ return e.level + "★".repeat(e.stars); }
+function lvValue(e){ return e.level + T.STAR_VALUE * e.stars; }
+function nextValue(e){ return e.level >= 5 && e.stars < 4 ? lvValue(e) + T.STAR_VALUE : e.level + 1; }
+function nextName(e){ return e.level >= 5 && e.stars < 4 ? e.level + "★".repeat(e.stars + 1) : String(e.level + 1); }
+function levelUp(e){ if(e.level >= 5 && e.stars < 4) e.stars++; else { e.level++; e.stars = 0; } }
+function isStar(e){ return e.level >= 5 && e.stars < 4; }
+function tableAt(tab, L){           // integer level; past the table, the step between levels keeps growing ×1.5
+  if(L <= tab.length) return tab[L-1];
+  let v = tab[tab.length-1], d = tab[tab.length-1] - tab[tab.length-2];
+  for(let k = tab.length; k < L; k++){ d *= T.GROW; v += d; }
+  return v;
+}
+function ratioAt(L){ return L <= 5 ? T.RATIO[L-1] : T.RATIO[4] * Math.pow(T.GROW, L - 5); }
+function lerp(f, v){ const a = Math.floor(v), t = v - a; return t ? f(a) + (f(a + 1) - f(a)) * t : f(a); }
+function stepCost(e){
+  if(e.level < 5) return T.TRAIN_COST[e.level-1];
+  const full = Math.round(T.TRAIN_COST[3] * Math.pow(T.LEVEL_COST_GROW, e.level - 4));
+  return isStar(e) ? Math.round(full * T.STAR_COST) : full;
+}
+function stepTime(e){
+  if(e.level < 5) return T.TRAIN_TIME[e.level-1];
+  const full = T.TRAIN_TIME[3] * Math.pow(T.LEVEL_TIME_GROW, e.level - 4);
+  return isStar(e) ? full * T.STAR_TIME : full;
+}
+
+/* ---------- staff ---------- */
+function staffById(id){ return S.staff.find(e => e.id === id); }
+function staffOf(dept){ return S.staff.filter(e => e.dept === dept); }
+function capacity(dept){ return (dept === "col" ? T.BASE_CUBES : 0) + T.ROW * S.rows.filter(r => r === dept).length; }
+function teamKey(e){ return e.dept === "col" ? e.client : e.task; }
+function inChat(e){ return !!S.chat && S.chat.id === e.id; }
+function team(e){             // coworkers on the same client or task (n = −1 when unassigned), and how many of them are Mentors
+  const key = teamKey(e); if(key == null) return {n:-1, m:0};
+  let n = 0, m = 0; for(const k of S.staff) if(k !== e && k.dept === e.dept && !k.train && !inChat(k) && teamKey(k) === key){ n++; if(k.quirks.includes("mentor")) m++; }
+  return {n, m};
+}
+function teammates(e){ return Math.max(0, team(e).n); }
+function aptMatch(e){ if(e.dept === "col"){ const c = clientById(e.client); return !!c && e.apts.includes(c.type); } return e.apts.includes(e.task); }
+function oldAR(e){ const c = clientById(e.client), b = c && c.batches[0]; return !!b && S.day - b.day >= ageOf(c) / 2; }
+function qParts(e, noHustle){     // [bonus, label] for every quirk effect active right now
+  const t = team(e), out = [];
+  if(t.m) out.push([0.03 * t.m, t.m > 1 ? t.m + " Mentors" : "Mentor"]);
+  if(e.boost && S.t < e.boost.until) out.push([e.boost.amt, "chat with you"]);
+  for(const k of e.quirks){
+    let v = 0;
+    switch(k){
+      case "team": v = 0.05 * Math.max(0, t.n); break;
+      case "lone": v = t.n === 0 ? 0.10 : 0; break;
+      case "specialist": v = aptMatch(e) ? 0 : -0.05; break;
+      case "generalist": v = 0.03; break;
+      case "mentor": v = -0.05; break;
+      case "ambitious": v = 0.08; break;
+      case "bigfish": v = lvValue(e) >= QC.bigCut - 1e-9 ? 0.10 : -0.10; break;
+      case "hustler": v = !noHustle && QC.behind[e.client] ? 0.10 : 0; break;
+      case "grinder": v = oldAR(e) ? 0.10 : -0.05; break;
+      case "growth": v = 0.05 * QC.empty; break;
+      case "fullhouse": v = QC.empty === 0 ? 0.10 : 0; break;
+      case "peace": v = QC.raise ? 0.10 : 0; break;
+      case "analyst": v = QC.analyst; break;
+      case "tinker": v = QC.training ? 0.10 : 0; break;
+      case "gamer": v = QC.gamer; break;
+      case "fire": v = QC.lowConf ? 0.10 : 0; break;
+      case "eloquent": v = QC.eloq; break;
+      case "complete": v = 0.05 * QC.zero; break;
+      case "book": v = QC.streak7 ? 0.10 : 0; break;
+    }
+    if(Math.abs(v) > 1e-9) out.push([v, QUIRKS[k].name]);
+  }
+  return out;
+}
+function qMult(e, noHustle){ let m = 1; for(const p of qParts(e, noHustle)) m += p[0]; return Math.max(0, m); }
+function critOf(k){ const b = FX ? FX.critChance : 0; return k.quirks.includes("lucky") ? Math.min(1, Math.max(0.05, b) + 0.02) : b; }
+function settOf(k){ const b = FX ? FX.settChance : 0; return k.quirks.includes("closer") ? Math.min(1, Math.max(0.05, b) + 0.02) : b; }
+function buildQC(){              // the company-wide context quirks react to (some read last step's effects)
+  let cap = 0; for(const d in DEPTS) cap += capacity(d);
+  const vals = S.staff.map(lvValue).sort((a, b) => b - a), top = Math.max(1, Math.round(vals.length * 0.2));
+  let crit = 0, eloq = 0;
+  if(FX) for(const k of S.staff) if(k.dept === "col" && !k.train && !inChat(k) && clientById(k.client)) crit += critOf(k);
+  if(FX && FX.negOn && S.clients.length){ for(const c of S.clients) eloq += (Math.abs(c.negSize || 0) + Math.abs(c.negFreq || 0)) / 2 * FX.negR; eloq = eloq / S.clients.length / 5; }
+  QC = {empty:Math.max(0, cap - S.staff.length), bigCut:vals.length ? vals[top - 1] : Infinity, raise:S.requests.length > 0, training:S.staff.some(e => e.train),
+    lowConf:S.clients.some(c => c.mult < 1 - 1e-9), zero:S.clients.filter(c => arOf(c) <= 1e-9).length, streak7:S.streak >= 7,
+    analyst:Math.min(0.2, 0.02 * crit), gamer:Math.min(0.2, 0.01 * playedMin() / 3), eloq, behind:QC.behind || {}};
+}
+function buildBehind(){          // Hustler: is each client behind, counting everyone but the Hustler bonus itself
+  const b = {};
+  for(const c of S.clients){
+    if(!S.staff.some(k => k.client === c.id && k.quirks.includes("hustler"))) continue;
+    let cap = 0; for(const k of staffOn(c)) cap += effRate(k, true) * (1 + critOf(k) * (T.CRIT_SIZE - 1));
+    const l = daily(c) * c.mult; b[c.id] = l > 0 && cap * T.DAY / l < 1;
+  }
+  QC.behind = b;
+}
+function aptFor(e, task = e.task){ return e.dept !== "col" && e.apts.includes(task) ? T.APT_LEVELS * (e.quirks.includes("specialist") ? 2 : 1) : 0; }
+function power(e, v = lvValue(e), task = e.task){ return (T.POWER_BASE[e.dept] + v + aptFor(e, task)) * qMult(e); }
+function devCut(e, v){ const p = power(e, v); return p >= 6 ? (p - 1) / 100 : 0; }
+function upSum(key, start = 0){ let v = start; for(const u of UPGRADES) if(S.ups[u.id] && u[key]) v += u[key]; return v; }
+function upProd(key){ let v = 1; for(const u of UPGRADES) if(S.ups[u.id] && u[key]) v *= u[key]; return v; }
+function computeFX(){
+  const sc = {}, n = {};
+  for(const d of ["hr", "it", "cs", "comp"]) for(const t in TASKS[d]){ sc[t] = 0; n[t] = 0; }
+  buildQC();
+  const f = {score:sc, count:n, devs:[], quitStand:0, ceoTrainCut:0, ceoMode:null, night:{}};
+  for(const e of S.staff){
+    if(e.dept === "col" || e.train || inChat(e)) continue;
+    const p = power(e); sc[e.task] += p; n[e.task]++;
+    if(e.quirks.includes("night")) f.night[e.task] = (f.night[e.task] || 0) + p;
+    if(e.task === "development") f.devs.push(e);
+  }
+  // the CEO: stand-in for a department with no staff yet, then a leader once it has anyone (Make Calls never changes)
+  f.ceoMult = 1 + upSum("ceo"); f.ceoOn = !slotBusy("ceo") && !ceoBusy() && !S.chat;
+  const ct = CEO_TASKS[S.ceoTask] || CEO_TASKS.calls;
+  if(f.ceoOn && ct.dept === "col") f.ceoMode = "calls";
+  else if(f.ceoOn && staffOf(ct.dept).length){
+    f.ceoMode = "lead";
+    for(const t in TASKS[ct.dept]) sc[t] = sc[t] > 0 ? sc[t] * (1 + T.CEO_LEAD * f.ceoMult) : f.ceoMult;
+    if(ct.dept === "hr" && !n.development) f.ceoTrainCut += T.CEO_TRAIN_CUT;
+    if(ct.dept === "it" && !n.software) f.ceoTrainCut += T.CEO_TRAIN_CUT;
+  } else if(f.ceoOn){
+    f.ceoMode = "stand";
+    const v = T.CEO_STANDIN * f.ceoMult;
+    if(ct.dept === "hr"){ sc.payroll += v; f.quitStand = v; }   // Walk the Floor: Payroll +3, and chat boosts last as if Benefits +3
+    if(ct.dept === "it"){ sc.skip += v / 3; sc.website += v * 2 / 3; }
+    if(ct.dept === "cs") sc.reconciliation += v;
+    if(ct.dept === "comp"){ sc.validation += v / 2; sc.fdcpa += v / 2; }
+  }
+  f.raw = Object.assign({}, sc);       // who's assigned right now; averaged tasks use their averages from here on
+  for(const t of T.DAY_TASKS) sc[t] = dayAvg(t);
+  f.critChance = Math.min(1, T.CRIT_STEP * sc.skip); f.critGain = f.critChance * (T.CRIT_SIZE - 1);
+  f.hire = Math.pow(T.STAFFING, sc.staffing) * upProd("hire"); f.staffing = sc.staffing;
+  f.benefits = T.BENEFITS * sc.benefits; f.speedUp = upSum("speed");
+  f.chatDur = 1 + T.CHAT_BENEFITS * (sc.benefits + f.quitStand);
+  f.payroll = Math.pow(T.PAYROLL, sc.payroll);
+  f.softCap = n.software ? n.software + 1 : 0; f.softMult = T.SOFT_TIME * Math.pow(T.SOFT_STEP, sc.software);
+  f.sql = 1 + T.SQL_STEP * sc.sql;
+  f.offline = T.OFFLINE_BASE + T.OFFLINE_STEP * sc.website;
+  f.reconLoss = Math.pow(T.RECON_LOSS, sc.reconciliation); f.reconGain = (1 + T.RECON_GAIN * sc.reconciliation) * (1 + upSum("conf"));
+  f.negOn = sc.negotiation > 0; f.negR = Math.min(T.NEGO_MAX, T.NEGO_STEP * sc.negotiation);
+  f.settChance = Math.min(T.SETT_MAX, T.SETT_STEP * sc.settlement); f.settFee = Math.min(T.SETT_FEE_MAX, T.SETT_FEE + T.SETT_FEE_STEP * sc.settlement);
+  f.ext = 1 + T.EXT_STEP * sc.extensions;
+  f.trainMult = upProd("train"); f.prosBonus = upSum("pros");
+  f.boostMult = S.boostLeft > 0 ? 2 : 1;
+  FX = f; buildBehind();
+  return f;
+}
+function lvRate(e, v = lvValue(e)){ return lerp(L => (e.base * ratioAt(L) + e.base + tableAt(T.ADD, L)) / 2, v); }
+function effRate(e, noHustle){
+  if(e.dept !== "col" || e.train || inChat(e)) return 0;
+  const cl = clientById(e.client); if(!cl) return 0;
+  return lvRate(e) * qMult(e, noHustle) * (e.apts.includes(cl.type) ? 1 + T.APT_BONUS * (e.quirks.includes("specialist") ? 2 : 1) : 1) * (1 + FX.benefits + FX.speedUp);
+}
+function baseWage(e, v = lvValue(e)){
+  let w = lerp(L => (e.w0 * ratioAt(L) + e.w0 + tableAt(T.WAGE_ADD, L)) / 2, v);
+  if(e.dept !== "col") w = e.w0 + T.SUPPORT_WAGE_GROWTH * (w - e.w0);
+  return w * e.wageMult;
+}
+function wageOf(e, v){ return Math.round(baseWage(e, v)); }   // the full weekly wage; Payroll savings come off the week's bill as it runs
+function payroll(){ let w = 0; for(const e of S.staff) w += wageOf(e); return w; }
+function colWages(){ let w = 0; for(const e of S.staff) if(e.dept === "col") w += wageOf(e); return w; }
+function payRate(){ return colWages() * (1 - FX.payroll) / (WEEK * T.DAY); }   // dollars saved per game second right now
+function payDue(){ return Math.max(0, payroll() - S.paySaved); }
+function hireBase(dept, n){ const a = T.HIRE_COST[dept]; return n < a.length ? a[n] : a[a.length-1] * Math.pow(2, n - a.length + 1); }
+function hireCost(dept){ const n = staffOf(dept).length; return n >= capacity(dept) ? undefined : Math.round(hireBase(dept, n) * FX.hire); }
+function expCost(){ return Math.round(T.EXPAND_COST * Math.pow(T.EXPAND_GROWTH, S.rows.length)); }
+
+function quirkRoll(dept){
+  const sc = FX.staffing || 0, O = T.QUIRK_ODDS, r = Math.random();
+  const p2 = Math.min(O.twoMax, O.two + O.step * sc), p0 = Math.max(O.noneMin, O.none - O.step * sc);
+  const n = r < p0 ? 0 : r < 1 - p2 ? 1 : 2;
+  const pool = Object.keys(QUIRKS).filter(k => QUIRKS[k].d === "all" || QUIRKS[k].d === dept), out = [];
+  const clash = (a, b) => QUIRK_EXCL.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  while(out.length < n){
+    const opts = pool.filter(k => !out.includes(k) && !out.some(o => clash(k, o))); if(!opts.length) break;
+    out.push(weighted(opts.map(k => [k, 1 + Math.max(0, QUIRKS[k].q - 2) * O.qual * sc])));   // Staffing tilts toward better quirks
+  }
+  return out;
+}
+function quirkOdds(){ const sc = FX.staffing || 0, O = T.QUIRK_ODDS; return {two:Math.min(O.twoMax, O.two + O.step * sc), none:Math.max(O.noneMin, O.none - O.step * sc)}; }
+function genEmployee(dept, taken){
+  let name, n = 0; do name = choose(FIRST) + " " + String.fromCharCode(65 + Math.floor(Math.random() * 26)) + "."; while(taken.has(name) && n++ < 50);
+  taken.add(name);
+  const e = {id:S.nextId++, dept, name, apts:[], quirks:quirkRoll(dept), level:1, stars:0, train:null, wageMult:1,
+    hired:S.day, chatAt:S.day + T.CHAT_AFTER, shirt:choose(SHIRTS), hair:choose(HAIR)};
+  const keys = dept === "col" ? Object.keys(TYPES) : Object.keys(TASKS[dept]), r = Math.random();
+  e.apts = sample(keys, dept === "col" ? (r < .6 ? 0 : r < .85 ? 1 : 2) : (r < .65 ? 0 : r < .9 ? 1 : 2));
+  if(e.quirks.includes("generalist")) e.apts = [];
+  if(e.quirks.includes("specialist") && !e.apts.length) e.apts = sample(keys, 1);
+  let v;
+  if(dept === "col"){ e.base = 5; e.client = null; v = 1 + 0.03 * e.apts.length; }
+  else { e.task = DEFAULT_TASK[dept]; v = 1 + 0.25 * e.apts.length; }
+  v *= e.quirks.length ? e.quirks.reduce((m, k) => m * (1 + T.QUIRK_WAGE * QUIRKS[k].q), 1) : T.QUIRKLESS_WAGE;
+  e.w0 = Math.round(T.BASE_WAGE[dept] * v);
+  return e;
+}
+
+/* ---------- training slots ---------- */
+function slotList(){
+  const s = [{id:"ceo", name:"You", title:"CEO", cut:FX.ceoTrainCut, ceo:true}];
+  for(const e of FX.devs) s.push({id:e.id, name:e.name, title:"HR · Development", cut:devCut(e), trainer:e});
+  if(FX.softCap) s.push({id:"soft", name:"Training Software", title:"IT · up to " + FX.softCap + " at once", soft:true});
+  return s;
+}
+function slotTrainees(id){ return S.staff.filter(k => k.train && k.train.slot === id); }
+function slotBusy(id){ return S.staff.some(k => k.train && k.train.slot === id); }
+function slotTime(e, slot){ const b = stepTime(e) * FX.trainMult * (e.quirks.includes("fast") ? 0.75 : 1); return slot.soft ? b * FX.softMult : b * (1 - slot.cut); }
+function usable(slot, e){ return slot.trainer !== e && !(slot.ceo && e.level >= 5); }   // the CEO only teaches up to level 5
+function idleSlots(e){ return slotList().filter(s => !slotBusy(s.id) && !(s.ceo && (ceoBusy() || S.chat)) && usable(s, e)); }
+function trainBlock(e){
+  if(e.train) return "In training now.";
+  if(inChat(e)) return e.name + " is chatting with you.";
+  if(slotBusy(e.id)) return e.name + " is busy training someone.";
+  if(e.level >= 5 && slotList().length === 1) return "Past level 5, training needs an HR Development trainer or Training Software.";
+  const cost = stepCost(e);
+  if(S.cash < cost) return "You need " + money(cost - S.cash) + " more.";
+  if(!idleSlots(e).length) return "Every trainer who can teach this is busy.";
+  return "";
+}
+function batchable(e){ return S.staff.filter(k => k.dept === e.dept && k.level === e.level && !k.train && !slotBusy(k.id)); }
+function startTraining(ids, slotId){
+  const slot = slotList().find(s => s.id === slotId); if(!slot || slotBusy(slotId)) return;
+  const people = ids.map(staffById).filter(Boolean);
+  const cost = people.reduce((a, e) => a + stepCost(e), 0);
+  if(!people.length || S.cash < cost || people.some(e => e.train || !usable(slot, e))) return;
+  S.cash -= cost;
+  for(const e of people) e.train = {t:0, dur:slotTime(e, slot), slot:slotId};
+  closeModal(); dirty = true; save();
+}
+
+/* ---------- clients ---------- */
+function clientById(id){ return S.clients.find(k => k.id === id); }
+function sizeMult(c){ return FX.negOn ? 1 + (c.negSize || 0) * FX.negR : 1; }
+function freqEff(c){ return FX.negOn ? Math.max(0.25, c.freq * (1 - (c.negFreq || 0) * FX.negR)) : c.freq; }   // days between listings
+function volMult(c){ return sizeMult(c) * c.freq / freqEff(c); }
+function baseFee(c){ return c.fee * (1 - T.NEGO_FEE * (volMult(c) - 1)); }   // more volume, lower fee (max volume 3× → 60% rate)
+function feeOf(c){ return baseFee(c) * FX.sql * FX.boostMult; }
+function ageOf(c){ return Math.floor(c.age * FX.ext); }
+function listAmt(c){ return Math.round(c.amt * sizeMult(c) * c.mult); }
+function arOf(c){ let a = 0; for(const b of c.batches) a += b.amt; return a; }
+function daily(c){ return c.amt * sizeMult(c) / freqEff(c); }
+function busiest(){ return S.clients.reduce((a, c) => arOf(c) > arOf(a) ? c : a, S.clients[0]); }
+function listedToday(c){ const b = c.batches[c.batches.length - 1]; return !!b && b.day === S.day; }
+function nextListIn(c){ return Math.max(1, Math.ceil((1 - c.acc) * freqEff(c) - 1e-9)); }
+function freqText(c){ const f = freqEff(c); return Math.abs(f - 1) < 1e-9 ? "/day" : " every " + num(f) + " days"; }
+function staffOn(c){ return S.staff.filter(k => k.dept === "col" && k.client === c.id); }
+function capOf(c){ let cap = 0; for(const k of staffOn(c)) cap += effRate(k) * (1 + critOf(k) * (T.CRIT_SIZE - 1)); return cap; }
+function projLiq(c){ const l = daily(c) * c.mult; return l > 0 ? capOf(c) * T.DAY / l : 0; }
+function progress(){ return Math.max(0, Math.min(1, Math.log10(Math.max(S.earned, T.PROSPECT_AT) / T.PROSPECT_AT) / 2)); }
+function genClient(taken){
+  const p = progress(), type = choose(Object.keys(TYPES)), freq = 1 + Math.floor(Math.random() * 7);
+  const v = rnd(0.7, 1.4);
+  const amt = Math.round(1800 * (0.8 + 2.2 * p) * v * freq * rnd(0.85, 1.15) / 50) * 50;
+  let fee = 0.15 + 0.04 * p - 0.06 * (v - 1) / 0.35 + 0.02 * (freq - 4) / 3 + rnd(-0.01, 0.01);
+  fee = Math.round(Math.max(0.08, Math.min(0.28, fee)) * 200) / 200;
+  const age = Math.round(Math.max(12, Math.min(45, 30 - 60 * (fee - 0.15) - 6 * p + rnd(-3, 3))));
+  let name, n = 0; do name = choose(CLIENT_NAMES[type]).replace("{P}", choose(PLACES)); while(taken.has(name) && n++ < 50);
+  taken.add(name);
+  return {name, type, freq, amt, fee, age};
+}
+function rollProspects(n){ const t = new Set([...S.clients, ...S.prospects].map(c => c.name)); S.prospects = Array.from({length:n}, () => genClient(t)); }
+function prospectCount(l){   // 0 under 70%, 1 to 90%, 2 to 100%, 3 at 100%+ (the Wall map adds one)
+ return l < 0.7 ? 0 : l < 0.9 ? 1 : l < 1 ? 2 : 3; }
+function liquidation(){
+  let r = 0, l = 0;
+  if(S.hist.length) for(const d of S.hist){ r += d.r; l += d.l; } else { r = S.todayRec; l = S.todayList; }
+  return l > 0 ? r / l : 0;
+}
+function dropClient(id){
+  S.clients = S.clients.filter(c => c.id !== id);
+  for(const k of S.staff) if(k.dept === "col" && k.client === id) k.client = busiest().id;
+  dirty = true;
+}
+
+/* ---------- chat requests (replaced raises) ---------- */
+function chatLine(e){
+  const q = e.quirks.filter(k => CHAT_LINES.quirk[k]);
+  if(q.length && Math.random() < 0.4) return CHAT_LINES.quirk[choose(q)];
+  if(e.apts.length && Math.random() < 0.3) return CHAT_LINES.apt[choose(e.apts)] || choose(CHAT_LINES.general);
+  return Math.random() < 0.6 ? choose(CHAT_LINES[e.dept]) : choose(CHAT_LINES.general);
+}
+function chatOpt(e, j){            // j = 0 short, 1 long
+  const o = T.CHATS[j];
+  return {secs:o.secs * (e.quirks.includes("ambitious") ? 1.5 : 1) * upProd("chatTime"), boost:o.boost, days:Math.round(o.weeks * WEEK * FX.chatDur), wait:o.wait};
+}
+function chatBlock(e){
+  if(S.chat) return "You're already in a chat.";
+  if(ceoBusy()) return "You're resolving a complaint.";
+  if(slotBusy("ceo")) return "You're training someone.";
+  if(e.train) return e.name + " is in training.";
+  if(slotBusy(e.id)) return e.name + " is training someone.";
+  return "";
+}
+function answerChat(id, j){         // j = -1 declines
+  const i = S.requests.findIndex(r => r.id === id); if(i < 0) return;
+  const e = staffById(id); if(!e){ S.requests.splice(i, 1); return; }
+  if(j < 0){ S.requests.splice(i, 1); e.chatAt = S.day + T.CHAT_DECLINE_WAIT; dirty = true; return; }
+  if(chatBlock(e)) return;
+  const o = chatOpt(e, j);
+  S.requests.splice(i, 1);
+  S.chat = {id, until:S.t + o.secs, dur:o.secs, boost:o.boost, days:o.days, wait:o.wait};
+  dirty = true; computeFX();
+}
+function endChat(early){
+  const c = S.chat; if(!c) return; S.chat = null;
+  const e = staffById(c.id); if(!e) return;
+  e.chatAt = S.day + c.wait;
+  if(!early){ e.boost = {amt:c.boost, until:S.t + c.days * T.DAY}; toast(e.name + " is fired up: +" + pct(c.boost) + " for " + days(c.days) + "."); }
+  else toast("You cut your chat with " + e.name + " short.");
+  dirty = true; modalDirty = true;
+}
+
+/* ---------- compliance: one regulatory complaint every real day ---------- */
+function nowMs(){ return Date.now() + (window.__shift || 0); }   // __shift is a test hook for simulating days
+function dateKey(ms){ const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function nextDateKey(k){ const [y, m, d] = k.split("-").map(Number); return dateKey(new Date(y, m - 1, d + 1, 12).getTime()); }
+function msToMidnight(){ const n = new Date(nowMs()); return new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime() - n.getTime(); }
+function prettyDate(k){ const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-US", {weekday:"short", month:"short", day:"numeric"}); }
+function hm(ms){ const m = Math.max(0, Math.floor(ms / 60000)); return Math.floor(m / 60) + "h " + (m % 60) + "m"; }
+// Score meters. Decaying averages (Payroll, Staffing, Extensions, Reconciliation) move toward the current score by a half-life;
+// flat 24-hour averages (Agency Website, Compliance) sit in 30-minute buckets of counted time. Time away counts; paused time doesn't.
+const EMA_TASKS = Object.keys(T.METER_HALF);
+function slotNow(){ return Math.floor(nowMs() / T.READY_BUCKET); }
+function flatRing(t){ return S.flat[t] || (S.flat[t] = new Array(T.FLAT_SLOTS).fill(0)); }
+function meterTick(sec, away){
+  if(!(sec > 0)) return;
+  for(const t of EMA_TASKS){ const sc = FX.raw[t] || 0, v = S.ema[t] || 0; S.ema[t] = sc + (v - sc) * Math.pow(0.5, sec / T.METER_HALF[t]); }
+  const B = T.FLAT_BUCKET, N = T.FLAT_SLOTS;
+  let left = Math.min(sec, T.FLAT_WINDOW + 2 * B);
+  while(left > 1e-9){
+    const k = Math.floor(S.mclock / B + 1e-9), rem = (k + 1) * B - S.mclock, c = Math.min(left, rem);
+    for(const t of T.FLAT_TASKS) flatRing(t)[k % N] += ((FX.raw[t] || 0) + (away ? FX.night[t] || 0 : 0)) * c;   // Night Watch counts double while you're away
+    left -= c;
+    if(c >= rem - 1e-9){ S.mclock = (k + 1) * B; for(const t of T.FLAT_TASKS) flatRing(t)[(k + 1) % N] = 0; }
+    else S.mclock += c;
+  }
+  S.pen = sec >= T.FLAT_WINDOW ? [] : S.pen.filter(p => p.end > S.mclock);
+}
+function meterFill(){             // an older save: start every meter at today's assignments
+  for(const t of EMA_TASKS) S.ema[t] = FX.raw[t] || 0;
+  for(const t of T.FLAT_TASKS){ const r = flatRing(t); r.fill((FX.raw[t] || 0) * T.FLAT_BUCKET); r[0] = 0; }
+  S.mclock = 0;
+}
+function flatAvg(t){
+  const r = S.flat[t]; if(!r) return 0;
+  const B = T.FLAT_BUCKET, N = T.FLAT_SLOTS, k = Math.floor(S.mclock / B + 1e-9), frac = Math.max(0, S.mclock / B - k);
+  let sum = 0; for(let j = 0; j < N - 1; j++) sum += r[((k - j) % N + N) % N];
+  sum += r[((k - N + 1) % N + N) % N] * (1 - frac);
+  for(const p of S.pen) if(p.t === t && p.end > S.mclock) sum -= p.amt;
+  return Math.max(0, sum / T.FLAT_WINDOW);
+}
+function readyEff(t){ return 1 - Math.pow(0.5, flatAvg(t) / T.READY_HALF); }
+function addPlay(sec){ const sl = slotNow(); S.play[sl] = (S.play[sl] || 0) + sec; }
+function playedMin(){ if(!S.play) return 0; const lo = slotNow() - T.READY_SLOTS + 1; let v = 0; for(const k in S.play){ if(+k < lo) delete S.play[k]; else v += S.play[k]; } return v / 60; }
+// Game-day averages for Staffing, Extensions and Reconciliation: 1-second buckets of game time over the last game day.
+const GSLOTS = 21;
+function gRing(t){ return S.gring[t] || (S.gring[t] = new Array(GSLOTS).fill(0)); }
+function dayTick(dt){
+  let left = dt;
+  while(left > 1e-9){
+    const k = Math.floor(S.gclock + 1e-9), rem = k + 1 - S.gclock, c = Math.min(left, rem);
+    for(const t of T.DAY_TASKS) gRing(t)[k % GSLOTS] += (FX.raw[t] || 0) * c;
+    left -= c;
+    if(c >= rem - 1e-9){ S.gclock = k + 1; for(const t of T.DAY_TASKS) gRing(t)[(k + 1) % GSLOTS] = 0; }
+    else S.gclock += c;
+  }
+}
+function gWin(t, fn){             // walk the last game day's buckets: fn(value per second, weight)
+  const r = S.gring[t]; if(!r) return;
+  const k = Math.floor(S.gclock + 1e-9), frac = Math.max(0, S.gclock - k);
+  if(frac > 1e-9) fn(r[k % GSLOTS] / frac, frac);
+  for(let j = 1; j < T.DAY; j++) fn(r[((k - j) % GSLOTS + GSLOTS) % GSLOTS], 1);
+  fn(r[((k - T.DAY) % GSLOTS + GSLOTS) % GSLOTS], 1 - frac);
+}
+function dayAvg(t){ let v = 0; gWin(t, (x, w) => v += x * w); return v / T.DAY; }
+function dayPeak(t){ let v = 0; gWin(t, (x, w) => { if(w > 0.05) v = Math.max(v, x); }); return v; }
+function dayFill(){ for(const t of T.DAY_TASKS) gRing(t).fill(FX.raw[t] || 0); S.gclock = 0; for(const t of T.DAY_TASKS) S.gring[t][0] = 0; }
+function penLeft(){ let e = 0; for(const p of S.pen) e = Math.max(e, p.end - S.mclock); return e; }
+function arFreshness(){ let w = 0, a = 0; for(const c of S.clients){ const age = ageOf(c); for(const bt of c.batches){ a += bt.amt * Math.min(1, (S.day - bt.day) / age); w += bt.amt; } } return w ? 1 - a / w : 1; }
+function avgLevel(){ return S.staff.length ? S.staff.reduce((t, e) => t + lvValue(e), 0) / S.staff.length : 1; }
+function valEffect(){ return readyEff("validation") * arFreshness(); }
+function fdcpaEffect(){ return readyEff("fdcpa") * (1 - Math.exp(-avgLevel() / 3)); }
+function sevOdds(){ const sf = 1 - (1 - valEffect()) * (1 - fdcpaEffect()), law = 0.15 * (1 - sf), cfpb = 0.35 * (1 - 0.6 * sf); return [1 - law - cfpb, cfpb, law]; }
+function rollSev(){ const o = sevOdds(), r = Math.random(); return r < o[0] ? 0 : r < o[0] + o[1] ? 1 : 2; }
+function legalCut(){ return T.LEGAL_MAX * readyEff("legal"); }
+function docCut(){ return T.DOC_MAX * readyEff("documentation"); }
+function compBusy(){ return false; }   // the department no longer stops work to resolve a complaint
+function ceoBusy(){ return S.t < S.ceoBusyUntil; }
+function docCount(){ return compBusy() ? 0 : S.staff.filter(e => e.dept === "comp" && e.task === "documentation" && !e.train).length; }
+function resolveFee(sev, cut = legalCut()){ return Math.max(T.FEE_MIN, feesPerDay() * T.SEV_FEE[sev]) * (1 - cut); }
+function resolveDays(who, sev){ return T.SEV_CEO[sev] * (1 - legalCut()); }
+function deptHours(sev){ return T.SEV_DEPT_HRS[sev] * (1 - legalCut()); }
+function compPoints(){ let p = 0; for(const t in TASKS.comp) p += flatAvg(t); return p; }
+function boostMinutes(){                // for resolving today: grows with the streak and with Compliance readiness
+  const wk = Math.ceil((S.streak + 1) / 7), base = T.BOOST_WEEKS[Math.min(wk, T.BOOST_WEEKS.length) - 1];
+  return Math.round(base + T.BOOST_STRENGTH * (1 - Math.pow(0.5, compPoints() / 18)));
+}
+function sevConsequence(sev){ return ["a fine or a confidence hit", "a fine or 3 staff each losing a training step", "losing an employee or a client"][sev]; }
+function resolveComplaint(id, how){
+  const c = S.complaints.find(x => x.id === id); if(!c || c.date !== dateKey(nowMs())) return;
+  const mins = boostMinutes();
+  if(how === "pay"){ const fee = resolveFee(c.sev); if(S.cash < fee) return; S.cash -= fee; }
+  else if(how === "ceo"){ if(ceoBusy() || slotBusy("ceo")) return; if(S.chat) endChat(true); S.ceoBusyUntil = S.t + resolveDays("ceo", c.sev) * T.DAY; }
+  else if(how === "dept"){       // the 24-hour averages instantly lose this many hours' worth, held for 24 hours (so it always reaches the next midnight)
+    if(!staffOf("comp").length) return;
+    const sec = deptHours(c.sev) * 3600;
+    for(const t in TASKS.comp) S.pen.push({t, amt:flatAvg(t) * sec, end:S.mclock + T.FLAT_WINDOW});
+  }
+  else return;
+  S.complaints = S.complaints.filter(x => x !== c);
+  S.streak++;
+  let msg = "Resolved the " + SEVS[c.sev].name + ". Streak: " + days(S.streak) + ".";
+  if(S.boosts.length < T.BOOST_BANK){ S.boosts.push(mins); msg += " Earned a " + mins + "-minute 2× fees boost."; }
+  else msg += " Your boost bank is full (" + T.BOOST_BANK + "), so no new boost.";
+  if(S.streak % T.HOLD_EVERY === 0 && S.holds < T.HOLD_MAX){ S.holds++; msg += " Earned a Legal Hold (" + S.holds + "/" + T.HOLD_MAX + ")."; }
+  toast(msg); dirty = true; modalDirty = true; save();
+}
+function useBoost(i){ const m = S.boosts[i]; if(m === undefined) return; S.boosts.splice(i, 1); S.boostLeft += m * 60; dirty = true; modalDirty = true; save(); }
+function levelDown(e){ if(e.stars > 0) e.stars--; else if(e.level > 5){ e.level--; e.stars = 4; } else e.level = Math.max(1, e.level - 1); }
+function sanction(sev, lim){
+  const cut = docCut(), docs = docCount(), fee = resolveFee(sev, 0);
+  const fine = () => { const f = Math.max(T.FINE_FLOOR * fee, T.FINE_MULT * fee * (1 - cut)); S.cash -= f; return "Fined " + money(f) + "."; };
+  let kind = [["fine", "conf"], ["star", "fine"], ["emp", "client"]][sev][Math.random() < 0.5 ? 0 : 1];
+  const empPool = S.staff.filter(e => !(e.dept === "col" && staffOf("col").length <= 1));   // never your last collector
+  if(kind === "emp" && (docs >= 1 || lim.emp || !empPool.length)) kind = "fine";
+  if(kind === "star" && (docs >= 2 || lim.star)) kind = "fine";
+  if(kind === "client" && (docs >= 3 || lim.client || S.clients.length < 2)) kind = "fine";   // never your only client
+  if(kind === "conf"){ const drop = T.SANC_CONF * (1 - cut); for(const c of S.clients) c.mult = Math.max(T.MULT_MIN, c.mult - drop); return "Every client's confidence dropped " + num(drop * 100) + " points."; }
+  if(kind === "star"){
+    const hit = sample(S.staff.filter(e => e.level > 1 || e.stars > 0), 3); if(!hit.length) return fine();
+    lim.star++; hit.forEach(levelDown); return hit.map(e => e.name).join(", ") + (hit.length > 1 ? " each lost" : " lost") + " a training step.";
+  }
+  if(kind === "emp"){ lim.emp++; const e = choose(empPool); S.staff.splice(S.staff.indexOf(e), 1); S.requests = S.requests.filter(r => r.id !== e.id); if(S.chat && S.chat.id === e.id) S.chat = null; return e.name + " (" + DEPTS[e.dept].title + ") left the agency."; }
+  if(kind === "client"){ lim.client++; const c = choose(S.clients); dropClient(c.id); return c.name + " cancelled their contract."; }
+  return fine();
+}
+function applyMisses(list){
+  list.sort((a, b) => a.date < b.date ? -1 : 1);
+  const lim = {count:0, emp:0, client:0, star:0}, log = [];
+  for(const c of list){
+    if(S.holds > 0){ S.holds--; log.push({c, text:"A Legal Hold covered it. Your streak is intact."}); continue; }
+    S.streak = 0;
+    if(lim.count >= T.SANCTION_CAP){ log.push({c, text:"No further sanction (at most " + T.SANCTION_CAP + " per absence)."}); continue; }
+    lim.count++; log.push({c, text:sanction(c.sev, lim)});
+  }
+  openModal("missed"); M.log = log; modalDirty = true;
+}
+function checkComplaints(){
+  if(!S.compUnlocked) return;
+  const today = dateKey(nowMs()); if(S.compDay === today) return;
+  const missed = S.complaints.filter(c => c.date < today);
+  S.complaints = S.complaints.filter(c => c.date >= today);
+  if(S.compDay){ let d = nextDateKey(S.compDay), n = 0; while(d < today && n++ < 400){ missed.push({id:S.nextId++, date:d, sev:rollSev()}); d = nextDateKey(d); } }   // days you never opened the game
+  S.complaints.push({id:S.nextId++, date:today, sev:rollSev()}); S.compDay = today;
+  dirty = true; modalDirty = true;
+  if(missed.length) applyMisses(missed);
+  save();
+}
+
+/* ---------- simulation ---------- */
+function work(c, x, feeMul = 1){
+  let got = 0;
+  while(x > 1e-9 && c.batches.length){
+    const b = c.batches[0], t = Math.min(b.amt, x);
+    b.amt -= t; x -= t; got += t;
+    if(b.amt <= 1e-9) c.batches.shift();
+  }
+  c.recovered += got; S.recovered += got; S.todayRec += got;
+  const fee = got * feeOf(c) * feeMul; c.fees += fee; S.cash += fee; S.earned += fee; S.todayFees += fee / FX.boostMult;   // offline earnings average leaves boosts out
+  return got;
+}
+function newDay(){
+  S.hist.push({r:S.todayRec, l:S.todayList, f:S.todayFees}); if(S.hist.length > 7) S.hist.shift();
+  S.todayRec = 0; S.todayList = 0; S.todayFees = 0;
+  S.day++;
+  for(const c of S.clients.slice()){
+    let back = 0;
+    while(c.batches.length && S.day - c.batches[0].day >= ageOf(c)) back += c.batches.shift().amt;
+    if(back > 0){ c.returned += back; c.mult = Math.max(T.MULT_MIN, c.mult - T.MULT_DROP * FX.reconLoss * back / daily(c)); }
+    else c.mult = Math.min(1, c.mult + T.MULT_GAIN * FX.reconGain);
+    c.lowDays = c.mult <= T.CANCEL_AT + 1e-9 ? c.lowDays + 1 : 0;
+    if(c.lowDays >= T.CANCEL_DAYS && S.clients.length > 1){
+      dropClient(c.id);
+      toast(c.name + " cancelled their contract after " + T.CANCEL_DAYS + " days of poor service. Their collectors moved to " + busiest().name + ".");
+      continue;
+    }
+    if(typeof c.acc !== "number" || !(c.acc >= 0)) c.acc = 0;
+    c.acc += 1 / freqEff(c);
+    while(c.acc >= 1 - 1e-9){            // a client that lists more than once a day adds to the same day's chunk
+      c.acc -= 1;
+      const amt = listAmt(c), b = c.batches[c.batches.length - 1];
+      if(b && b.day === S.day) b.amt += amt; else c.batches.push({day:S.day, amt});
+      S.todayList += amt;
+    }
+  }
+  // chat requests: they wait 5 days, then lapse (same as declining)
+  for(let i = S.requests.length - 1; i >= 0; i--) if(S.day - S.requests[i].day >= T.CHAT_EXPIRE){ const e = staffById(S.requests[i].id); if(e) e.chatAt = S.day + T.CHAT_DECLINE_WAIT; S.requests.splice(i, 1); dirty = true; modalDirty = true; }
+  for(const e of S.staff){
+    if(S.day >= e.chatAt && !inChat(e) && !S.requests.some(r => r.id === e.id) && Math.random() < T.CHAT_CHANCE * upProd("chatFreq")){
+      S.requests.push({id:e.id, day:S.day, line:chatLine(e)}); dirty = true; modalDirty = true;
+    }
+  }
+  if((S.day - 1) % WEEK === 0){
+    S.cash -= payDue(); S.paySaved = 0;
+    if(S.prosUnlocked){ S.prosLiq = liquidation(); rollProspects(Math.min(4, prospectCount(S.prosLiq) + FX.prosBonus)); dirty = true; modalDirty = true; }
+  }
+}
+function step(dt){
+  computeFX();
+  dayTick(dt);
+  S.paySaved = Math.min(colWages(), S.paySaved + payRate() * dt);
+  if(S.boostLeft > 0) S.boostLeft = Math.max(0, S.boostLeft - dt);
+  S.t += dt; S.dayT += dt;
+  if(S.chat && S.t >= S.chat.until) endChat(false);
+  while(S.dayT >= T.DAY){ S.dayT -= T.DAY; newDay(); }
+  for(const e of S.staff) if(e.train){
+    e.train.t += dt;
+    if(e.train.t >= e.train.dur){ levelUp(e); e.train = null; dirty = true; modalDirty = true; }
+  }
+  if(FX.ceoMode === "calls"){ const tg = ceoTarget(); if(tg) work(tg, ceoRate() * dt); }
+  for(const k of S.staff){
+    const r = effRate(k); if(r <= 0) continue;
+    let x = r * dt;
+    const cl = clientById(k.client);
+    const cc = critOf(k), ss = settOf(k);
+    if(cc > 0 || ss > 0){
+      if(simulating) x *= 1 + cc * (T.CRIT_SIZE - 1);
+      else {
+        k.critAcc = (k.critAcc || 0) + dt;
+        while(k.critAcc >= 1){
+          k.critAcc -= 1; const roll = Math.random();
+          if(roll < ss){            // a settlement: that second's AR ×3, fees at settFee of the tripled amount
+            work(cl, r * (T.SETT_AR - 1), (T.SETT_AR * FX.settFee - 1) / (T.SETT_AR - 1)); popCrit(k, "SETT ×" + T.SETT_AR, true);
+          } else if(roll < ss + cc){ x += r * (T.CRIT_SIZE - 1); popCrit(k, "CRIT ×" + T.CRIT_SIZE); }
+        }
+      }
+    }
+    work(cl, x);
+  }
+}
+function advance(total){ while(total > 0){ const d = Math.min(total, 1); step(d); total -= d; } }
+function ceoRate(){                   // half the average working collector's rate (a plain level 1 if there are none)
+  let sum = 0, n = 0; for(const k of S.staff){ const r = effRate(k); if(r > 0){ sum += r; n++; } }
+  return T.CEO_CALL * FX.ceoMult * (n ? sum / n : 5 * (1 + FX.benefits + FX.speedUp));
+}
+function ceoTarget(){ let best = null, bl = Infinity; for(const c of S.clients){ if(arOf(c) <= 0) continue; const l = projLiq(c); if(l < bl){ bl = l; best = c; } } return best; }
+function popCrit(k, label, sett){
+  if(tab !== "col") return;
+  const cube = document.querySelector('#cubes-col [data-id="' + k.id + '"]'), room = $("room-col");
+  if(!cube || room.querySelectorAll(".crit").length > 10) return;
+  const p = document.createElement("span");
+  p.className = "crit" + (sett ? " sett" : ""); p.textContent = label;
+  p.style.left = (cube.offsetLeft + cube.offsetWidth / 2) + "px"; p.style.top = (cube.offsetTop + 14) + "px";
+  room.appendChild(p); setTimeout(() => p.remove(), 1100);
+}
+
+/* ---------- offline: the world freezes; you get a share of your average daily fees ---------- */
+function feesPerDay(){                // gross fees per day: 7-day average, or the current rate before a full day has passed
+  const h = S.hist.filter(d => d.f !== undefined);
+  if(h.length) return h.reduce((a, d) => a + d.f, 0) / h.length;
+  let g = 0; for(const c of S.clients){ const l = daily(c) * c.mult / T.DAY, cap = capOf(c); g += (arOf(c) > daily(c) * 1.5 ? cap : Math.min(cap, l)) * feeOf(c); }
+  return g * T.DAY;
+}
+function awardOffline(sec){
+  S.boostLeft = Math.max(0, S.boostLeft - sec);   // active boosts keep ticking while you're away
+  sec = Math.min(sec, T.OFFLINE_CAP); computeFX();
+  const d = sec / T.DAY, per = feesPerDay(), got = d * per * FX.offline;
+  if(got <= 0) return;
+  S.cash += got; S.earned += got; save();
+  toast("While you were away (" + secs(sec) + "), your agency earned " + money(got) + ": " + pct(FX.offline) + " of your average daily fees (" + money(per) + "/day) for " + num(d) + " game days. Everything else picked up where you left off.");
+}
+
+/* ---------- actions ---------- */
+function startHire(dept){
+  const cost = hireCost(dept);
+  if(cost === undefined || S.cash < cost || S.candidates) return;
+  S.cash -= cost;
+  const taken = new Set(S.staff.map(e => e.name));
+  S.candidates = {dept, list:[genEmployee(dept, taken), genEmployee(dept, taken), genEmployee(dept, taken)]};
+  openModal("hire"); save();
+}
+function hireCandidate(i){
+  const e = S.candidates && S.candidates.list[i]; if(!e) return;
+  if(e.dept === "col") e.client = busiest().id;
+  e.hired = S.day; e.chatAt = S.day + T.CHAT_AFTER;
+  S.staff.push(e); S.candidates = null;
+  closeModal(); dirty = true; save();
+}
+function passCandidates(){ S.candidates = null; closeModal(); save(); }
+function fire(id){ const i = S.staff.findIndex(e => e.id === id); if(i < 0) return; closeModal(); if(S.chat && S.chat.id === id) S.chat = null; S.staff.splice(i, 1); S.requests = S.requests.filter(r => r.id !== id); dirty = true; save(); }
+function sign(i){
+  const p = S.prospects[i]; if(!p) return;
+  S.prospects.splice(i, 1);
+  S.clients.push(Object.assign({}, p, {id:S.nextId++, start:S.day, batches:[{day:S.day, amt:p.amt}], mult:1, returned:0, recovered:0, fees:0, lowDays:0, negSize:0, negFreq:0, acc:0}));
+  S.todayList += p.amt; dirty = true; modalDirty = true; save();
+}
+function terminate(id){ if(S.clients.length < 2) return; dropClient(id); closeModal(); save(); }
+function expand(dept){
+  const cost = expCost();
+  if(!DEPTS[dept] || DEPTS[dept].soon || (dept === "comp" && !S.compUnlocked) || S.cash < cost) return;
+  S.cash -= cost; S.rows.push(dept); tab = dept; $("toast").hidden = true;
+  closeModal(); dirty = true; save();
+}
+function buyUp(id){ const u = UPGRADES.find(x => x.id === id); if(!u || S.ups[id] || S.cash < u.cost) return; S.cash -= u.cost; S.ups[id] = true; dirty = true; save(); }
+function confirmTap(key){
+  if(armedKey === key && Date.now() - armedAt < 3000){ armedKey = null; return true; }
+  armedKey = key; armedAt = Date.now(); dirty = true; modalDirty = true;
+  setTimeout(() => { if(armedKey === key){ armedKey = null; dirty = true; modalDirty = true; } }, 3000);
+  return false;
+}
+
+/* ---------- windows (they pause the game; closing restores the previous state) ---------- */
+function openModal(kind, id){ const was = M ? M.wasPaused : paused; M = {kind, id, wasPaused:was}; setPaused(true); $("modal").hidden = false; renderModal(); }
+function closeModal(){
+  if(!M) return; const was = M.wasPaused; M = null;
+  $("modal").hidden = true; const sh = $("sheet"); sh.innerHTML = ""; sh._h = ""; sh.classList.remove("pop");
+  if(selected !== null){ selected = null; assignOpen = false; dirty = true; }
+  if(!was) setPaused(false);
+}
+function popFrom(el){
+  const sh = $("sheet"), a = el.getBoundingClientRect(), b = sh.getBoundingClientRect();
+  sh.style.transformOrigin = (a.left + a.width/2 - b.left) + "px " + (a.top + a.height/2 - b.top) + "px";
+  sh.classList.remove("pop"); void sh.offsetWidth; sh.classList.add("pop");
+}
+function chips(label, items){ return '<div class="chips"><span class="k">' + label + '</span>' + (items.length ? items.join("") : '<span class="k">none</span>') + '</div>'; }
+function aptName(e, a){ return e.dept === "col" ? TYPES[a] : TASKS[e.dept][a].name; }
+function aptChips(e, match){ return e.apts.map(a => '<span class="chip' + (a === match ? ' match' : '') + '">' + aptName(e, a) + '</span>'); }
+function quirkChips(e){ return e.quirks.map(q => '<span class="chip good" title="' + QUIRKS[q].text + '">' + QUIRKS[q].name + '</span>'); }
+function quirkNotes(e){ return e.quirks.map(q => QUIRKS[q].name + ": " + QUIRKS[q].text + ".").join(" "); }
+function pips(e){
+  let h = ""; for(let k = 1; k <= 5; k++) h += '<i class="' + (k <= e.level ? "on" : "") + '"></i>';
+  return '<span class="pips" aria-label="Level ' + lvName(e) + '">' + h + (e.level > 5 || e.stars ? '<b class="lvx">' + lvName(e) + '</b>' : '') + '</span>';
+}
+function termsLine(c, amt, mult = 1, fee = c.fee){
+  const v = '<b class="num' + (mult < 1 ? ' neg' : '') + '">$' + amt.toLocaleString("en-US") + (mult < 1 ? ' (' + Math.round(mult * 100) + '%)' : '') + '</b>';
+  return "Lists: " + v + freqText(c) + "." +
+    " Fee rate: <b class=num>" + pct(fee) + "</b>. Ages out at: <b class=num>" + ageOf(c) + "</b> days.";
+}
+function bar(frac){ return '<div class="bar green"><i style="transform:scaleX(' + Math.min(1, frac).toFixed(3) + ')"></i></div>'; }
+function liqClass(x){ return x >= 1 ? "good" : x < 0.7 ? "bad" : ""; }
+function riskLine(c){ if(c.lowDays > 0 && S.clients.length < 2) return 'Confidence is low, but your only client won\'t cancel.'; return c.lowDays > 0 ? 'At risk: cancels in ' + days(T.CANCEL_DAYS - c.lowDays) + ' unless confidence rises above ' + Math.round(T.CANCEL_AT * 100) + '%.' : ''; }
+function powerNote(e, task = e.task){
+  const p = power(e, lvValue(e), task), base = T.POWER_BASE[e.dept] + lvValue(e), apt = aptFor(e, task), q = qMult(e);
+  return num(p) + ' (' + num(base) + (apt ? ', +' + apt + ' aptitude' : '') + (Math.abs(q - 1) > 1e-9 ? ', ×' + q.toFixed(2) + ' quirks' : '') + ')';
+}
+function taskEffect(e){
+  const p = power(e);
+  return {staffing:"Hires " + pct(1 - Math.pow(T.STAFFING, p)) + " cheaper; candidates roll more and better quirks.",
+    benefits:"Collectors " + pct(T.BENEFITS * p) + " faster; chat boosts last " + pct(T.CHAT_BENEFITS * p) + " longer.",
+    payroll:"Collector wages " + pct(1 - Math.pow(T.PAYROLL, p)) + " lower.",
+    development:(devCut(e) ? "Trains people " + pct(devCut(e)) + " faster than the CEO, past level 5 too." : "Trains people at the CEO's speed, past level 5 too."),
+    software:"A seat in Training Software and " + pct(1 - Math.pow(T.SOFT_STEP, p)) + " shorter batches.",
+    skip:"Every collector +" + pct(T.CRIT_STEP * p) + " crit chance (a crit doubles that second's AR).",
+    sql:"Every client's fee rate +" + pct(T.SQL_STEP * p) + ".", website:"Offline earnings +" + pct(T.OFFLINE_STEP * p) + " of daily fees.",
+    reconciliation:"Confidence loss " + pct(1 - Math.pow(T.RECON_LOSS, p)) + " smaller, recovery " + pct(T.RECON_GAIN * p) + " faster.",
+    negotiation:"Negotiation sliders reach ±" + pct(T.NEGO_STEP * p) + " further.",
+    settlement:"Settle chance +" + pct(T.SETT_STEP * p) + "; settled fees +" + pct(T.SETT_FEE_STEP * p) + ".",
+    extensions:"Age-out limits +" + pct(T.EXT_STEP * p) + ".",
+    validation:"Counts toward Validation's 24-hour average.", fdcpa:"Counts toward FDCPA's 24-hour average.",
+    legal:"Counts toward Legal Expert's 24-hour average.", documentation:"Counts toward Documentation's 24-hour average, and toward ruling out sanctions."}[e.task];
+}
+function meterNote(t){ return T.METER_HALF[t] ? " Takes effect gradually (half-way in " + (T.METER_HALF[t] / 60) + " minutes)." : t === "website" ? " Uses the 24-hour average." : ""; }
+function quirkMods(e){ return qParts(e).map(([v, nm]) => (v > 0 ? "+" : "−") + pct(Math.abs(v)) + " " + nm); }
+function empSheet(e){
+  const cl = e.dept === "col" ? clientById(e.client) : null;
+  let h = '<div class="card" style="border-top:0"><div class="card-head">' + nameField(e.name, "card-name") + pips(e) + '</div>';
+  const tenure = S.day - e.hired, rq = S.requests.find(r => r.id === e.id);
+  const rqBtn = rq ? '<button class="btn talk-btn" data-act="empChat">Wants to talk<small>' + e.name + ' ' + (rq.line || '') + ' ' + days(T.CHAT_EXPIRE - (S.day - rq.day)) + ' left</small></button>' : '';
+  if(e.dept === "col"){
+    const mods = [], r = effRate(e);
+    if(cl && e.apts.includes(cl.type)) mods.push("+" + (e.quirks.includes("specialist") ? 10 : 5) + "% aptitude");
+    mods.push(...quirkMods(e));
+    if(e.quirks.includes("lucky")) mods.push(pct(critOf(e)) + " crit chance");
+    if(e.quirks.includes("closer")) mods.push(pct(settOf(e)) + " settle chance");
+    if(FX.benefits) mods.push("+" + pct(FX.benefits) + " Benefits");
+    h += '<p>Collector · Level ' + lvName(e) + ' · Base <b class="num">' + r1(e.base) + ' AR/s</b> · Level rate <b class="num">' + r1(lvRate(e)) + ' AR/s</b> · Paid <b class="num">$' + wageOf(e) + '</b>/wk</p>' + rqBtn +
+      chips("Aptitudes", aptChips(e, cl && cl.type)) + chips("Quirks", quirkChips(e)) +
+      '<p>' + (e.train ? 'In training.' : !cl ? 'Unassigned: not working any accounts.' : 'Working <b class="num">' + r1(r) + ' AR/s</b>, which brings in <b class="num">' + money(r * feeOf(cl)) + '/s</b>.') +
+      (mods.length && !e.train && cl ? ' <span class="muted">' + mods.join(", ") + '</span>' : '') + '</p>' +
+      '<button class="btn" data-act="assignOpen">Assigned to: ' + (cl ? cl.name : 'nobody') + '<small>' + (assignOpen ? 'Pick a client below' : 'Tap to reassign') + '</small></button>';
+    if(assignOpen) h += '<div class="assign-list">' + S.clients.map(k => '<button class="btn slim' + (k.id === e.client ? ' cur' : '') + '" data-act="assign" data-id="' + k.id + '">' + k.name +
+      '<small>' + TYPES[k.type] + (e.apts.includes(k.type) ? ' · aptitude match' : '') + ' · ' + whole(arOf(k)) + ' on hand</small></button>').join("") +
+      '<button class="btn slim' + (!cl ? ' cur' : '') + '" data-act="assign" data-id="0">Unassigned<small>Still paid; works nothing</small></button></div>';
+  } else {
+    const t = TASKS[e.dept][e.task], tr = slotTrainees(e.id);
+    h += '<p>' + DEPTS[e.dept].title + ' · Level ' + lvName(e) + ' · Paid <b class="num">$' + wageOf(e) + '</b>/wk</p>' + rqBtn +
+      chips("Aptitudes", aptChips(e, e.task)) + chips("Quirks", quirkChips(e)) +
+      '<p>' + (e.train ? 'In training.' : 'Adds <b class="num">' + powerNote(e) + '</b> to ' + t.name + '. ' + taskEffect(e) + (quirkMods(e).length ? ' <span class="muted">' + quirkMods(e).join(", ") + '</span>' : '')) + (tr.length ? ' <span class="muted">Training ' + tr[0].name + ' now.</span>' : '') + '</p>' +
+      '<button class="btn" data-act="assignOpen">Task: ' + t.name + '<small>' + (assignOpen ? 'Pick a task below' : 'Tap to reassign') + '</small></button>';
+    if(assignOpen) h += '<div class="assign-list">' + Object.entries(TASKS[e.dept]).map(([k, v]) => '<button class="btn slim' + (k === e.task ? ' cur' : '') + '" data-act="task" data-task="' + k + '">' + v.name +
+      '<small>' + v.desc + ' · power ' + num(power(e, lvValue(e), k)) + (e.apts.includes(k) ? ' (aptitude)' : '') + '</small></button>').join("") + '</div>';
+  }
+  const nv = nextValue(e), nxt = e.dept === "col" ? r1(lvRate(e, nv)) + ' AR/s' : 'power ' + num(power(e, nv));
+  h += '<button class="btn" id="trainBtn" data-act="train">Train to level ' + nextName(e) + ' · ' + money(stepCost(e)) +
+    '<small>' + secs(stepTime(e)) + ' standard, then ' + nxt + ', wage $' + wageOf(e, nv) + '/wk</small></button><p class="muted" id="trainWhy"></p>';
+  h += '<p class="muted">Employed ' + days(tenure) + '.' + (inChat(e) ? ' Chatting with you · ' + secs(S.chat.until - S.t) + ' left.' : e.boost && S.t < e.boost.until ? ' Fired up from your chat: +' + pct(e.boost.amt) + ' for ' + days(Math.ceil((e.boost.until - S.t) / T.DAY)) + '.' : '') +
+    (rq ? ' Wants to talk with you.' : S.day < e.chatAt ? ' Won\'t ask to chat for ' + days(e.chatAt - S.day) + '.' : ' May ask to chat any day.') + '</p>';
+  const armed = armedKey === "fire" + e.id;
+  h += '<button class="btn danger' + (armed ? ' armed' : '') + '" data-act="fire">' + (armed ? 'Tap again to fire ' + e.name : 'Fire ' + e.name) + '<small>Frees the cubicle. No severance.</small></button></div>';
+  return h + '<button class="btn" data-act="close">Close</button>';
+}
+function trainSheet(e){
+  let h = '<h2>Choose a trainer</h2><p class="intro">Training <b>' + e.name + '</b> (' + DEPTS[e.dept].title + ') from level ' + lvName(e) + ' → ' + nextName(e) + ' · <b>' + money(stepCost(e)) + '</b>.' +
+    (e.level >= 5 ? ' The CEO only teaches up to level 5.' : '') + '</p>';
+  for(const s of slotList()){
+    const busy = slotTrainees(s.id);
+    if(busy.length){
+      const left = Math.max(...busy.map(k => k.train.dur - k.train.t)), lead = busy.reduce((a, k) => k.train.dur - k.train.t > a.train.dur - a.train.t ? k : a, busy[0]);
+      h += '<div class="slot"><span class="who">' + s.name + ' · <span class="muted">' + s.title + '</span></span>' + bar(lead.train.t / lead.train.dur) +
+        '<span class="muted">Training ' + busy.map(k => k.name + ' (' + DEPTS[k.dept].title + ') Lv ' + lvName(k) + ' → ' + nextName(k)).join(", ") + ' · ' + secs(left) + ' left</span></div>';
+    } else if(s.soft && M.batch){
+      const pool = batchable(e), cost = M.batch.reduce((a, id) => a + stepCost(staffById(id)), 0);
+      h += '<div class="slot"><span class="who">' + s.name + ' · <span class="muted">' + s.title + '</span></span><span class="muted">Pick up to ' + FX.softCap + ' ' + (e.dept === "col" ? "collectors" : DEPTS[e.dept].name + " staff") +
+        ' at level ' + e.level + (e.level >= 5 ? ' (any stars)' : '') + '. Each moves up one step.</span><div class="picks">' +
+        pool.map(k => { const on = M.batch.includes(k.id); return '<button class="btn slim pick' + (on ? ' on' : '') + '" data-act="batchToggle" data-id="' + k.id + '"' +
+          (!on && M.batch.length >= FX.softCap ? ' disabled' : '') + '><span class="box">' + (on ? '✓' : '') + '</span>' + k.name + ' <span class="muted">· ' + lvName(k) + ' → ' + nextName(k) + ' · ' + money(stepCost(k)) + ' · ' + secs(slotTime(k, s)) + '</span></button>'; }).join("") + '</div>' +
+        '<button class="btn primary" data-act="batchStart"' + (S.cash < cost ? ' disabled' : '') + '>Start training (' + M.batch.length + ') · ' + money(cost) + '</button>' +
+        '<button class="btn slim" data-act="batchBack">Back</button></div>';
+    } else {
+      const ok = usable(s, e), why = s.trainer === e ? "Can't train themselves" : "Only teaches up to level 5";
+      h += '<button class="btn slotbtn" data-act="slot" data-slot="' + s.id + '"' + (ok ? '' : ' disabled') + '><span>' + s.name + ' · <span class="muted">' + s.title + '</span></span><small>' +
+        (!ok ? why : s.soft ? 'Takes ' + secs(slotTime(e, s)) + ' · pick who joins next' : 'Takes ' + secs(slotTime(e, s)) + (s.cut ? ' (' + pct(s.cut) + ' faster)' : '')) + '</small></button>';
+    }
+  }
+  return h + '<button class="btn" data-act="close">Cancel</button>';
+}
+function chatSheet(only, inbox){    // only: show just this employee's request (opened from their window)
+  let h = (inbox ? '<h3 class="room-tag" style="margin:4px 0 0"><b class="talk">…</b> Wants to talk</h3>' : '<h2>Wants to talk</h2>') +
+    '<p class="intro">Chatting ties up you and them for a while; afterward they work harder for weeks. Requests wait ' + days(T.CHAT_EXPIRE) + '.</p>';
+  if(S.chat){ const ce = staffById(S.chat.id); h += '<p class="intro">You\'re chatting with <b>' + (ce ? ce.name : "someone") + '</b> · ' + secs(S.chat.until - S.t) + ' left.</p>'; }
+  const list = S.requests.filter(r => staffById(r.id) && (!only || r.id === only));
+  if(!list.length) h += '<p class="intro">Nobody\'s waiting to talk right now.</p>';
+  for(const rq of list){
+    const e = staffById(rq.id), why = chatBlock(e), a = chatOpt(e, 0), b = chatOpt(e, 1);
+    h += '<div class="cand"><div class="cand-head"><span class="cand-name">' + e.name + '</span><span class="lbl">' + DEPTS[e.dept].title + ' · Lv ' + lvName(e) + '</span></div>' +
+      '<p>' + e.name + ' ' + (rq.line || chatLine(e)) + ' <span class="muted">' + days(T.CHAT_EXPIRE - (S.day - rq.day)) + ' left.</span></p>' +
+      '<button class="btn slotbtn" data-act="talk" data-id="' + e.id + '" data-o="-1"><span>Sorry, I don\'t have time right now</span><small>Nothing happens; they\'ll ask again sooner</small></button>' +
+      '<button class="btn slotbtn" data-act="talk" data-id="' + e.id + '" data-o="0"' + (why ? ' disabled' : '') + '><span>Chat with ' + e.name + ' for a little while</span><small>' +
+        (why || 'Both busy ' + secs(a.secs) + ', then +' + pct(a.boost) + ' for ' + days(a.days)) + '</small></button>' +
+      '<button class="btn slotbtn" data-act="talk" data-id="' + e.id + '" data-o="1"' + (why ? ' disabled' : '') + '><span>Chat with ' + e.name + ' for a long while</span><small>' +
+        (why || 'Both busy ' + secs(b.secs) + ', then +' + pct(b.boost) + ' for ' + days(b.days)) + '</small></button></div>';
+  }
+  if(inbox) return h;
+  return h + (only ? '<button class="btn" data-act="chatBack">Back to ' + (staffById(only) || {name:"employee"}).name + '</button>' : '<button class="btn" data-act="close">Close</button>');
+}
+function complaintCard(c){
+  const sv = SEVS[c.sev], fee = resolveFee(c.sev), ceoOk = !ceoBusy() && !slotBusy("ceo"), hasDept = staffOf("comp").length > 0, deptOk = hasDept;
+  const hold = (S.streak + 1) % T.HOLD_EVERY === 0 && S.holds < T.HOLD_MAX;
+  return '<div class="cand complaint ' + sv.cls + '"><div class="cand-head"><span class="cand-name">' + WARN + ' ' + sv.name + '</span><span class="lbl">' + prettyDate(c.date) + '</span></div>' +
+    '<p>Due by midnight: <b>' + hm(msToMidnight()) + '</b> left. Resolving keeps your streak and earns a <b>' + boostMinutes() + '-minute</b> 2× fees boost' + (hold ? ' and a <b>Legal Hold</b>' : '') +
+    '. Ignoring it means ' + sevConsequence(c.sev) + '.</p>' +
+    (confirmEnd === c.id && S.chat
+      ? '<div class="confirm"><p>This will end your chat with <b>' + (staffById(S.chat.id) || {name:"them"}).name + '</b> early, and they won\'t get a boost.</p><div class="raise-opts">' +
+        '<button class="btn slim" data-act="resolveYes" data-id="' + c.id + '">Yes</button><button class="btn slim" data-act="resolveNo">No</button></div></div>'
+      : '<button class="btn slotbtn" data-act="resolve" data-id="' + c.id + '" data-how="ceo"' + (ceoOk ? '' : ' disabled') + '><span>Resolve with the CEO</span><small>' +
+      (ceoOk ? 'The CEO is busy for ' + num(resolveDays("ceo", c.sev)) + ' game days: no tasks or training' + (S.chat ? '. Ends your current chat' : '') : ceoBusy() ? 'The CEO is already resolving a complaint' : 'The CEO is training someone') + '</small></button>') +
+    '<button class="btn slotbtn" data-act="resolve" data-id="' + c.id + '" data-how="dept"' + (deptOk ? '' : ' disabled') + '><span>Resolve with the Compliance department</span><small>' +
+      (!hasDept ? 'Build and staff a Compliance department to unlock this' : 'Compliance\'s 24-hour averages lose ' + num(deptHours(c.sev)) + ' hours\' worth, for the next 24 hours') + '</small></button>' +
+    '<button class="btn slotbtn" data-act="resolve" data-id="' + c.id + '" data-how="pay"' + (S.cash < fee ? ' disabled' : '') + '><span>Pay ' + money(fee) + '</span><small>' +
+      (legalCut() ? 'Legal Expert saved ' + pct(legalCut()) + ' · ' : '') + 'Settle it out of pocket</small></button></div>';
+}
+function inboxSheet(){
+  let h = '<h2>Inbox</h2>';
+  if(S.compUnlocked){
+    h += '<h3 class="room-tag" style="margin:4px 0 0">' + WARN + ' Regulatory complaints</h3><p class="intro">Streak <b>' + days(S.streak) + '</b> · Legal Holds <b>' + S.holds + '/' + T.HOLD_MAX + '</b> · Boosts banked <b>' + S.boosts.length + '/' + T.BOOST_BANK + '</b></p>';
+    h += S.complaints.length ? S.complaints.map(complaintCard).join("") : '<p class="intro">No open complaints. The next one arrives at midnight.</p>';
+  }
+  if(S.requests.length || S.chat) h += chatSheet(undefined, true);
+  else h += '<p class="intro">Nobody\'s waiting to talk.</p>';
+  return h + '<button class="btn" data-act="close">Close</button>';
+}
+function boostSheet(){
+  let h = '<h2>Boosts</h2><p class="intro">Each boost doubles every client\'s fee rate for its length. Its clock pauses when the game is paused, but keeps running while you\'re away. Using one while another is running adds to the time.</p>';
+  if(S.boostLeft > 0) h += '<p class="banner" style="margin:0">2× fees active · ' + secs(S.boostLeft) + ' left</p>';
+  h += S.boosts.length ? S.boosts.map((m, i) => '<div class="up-row"><div><div class="t">' + m + '-minute boost</div><div class="d">2× fees</div></div><button class="btn" data-act="useBoost" data-i="' + i + '">Use</button></div>').join("")
+    : '<p class="intro">No boosts banked. Resolve each day\'s complaint to earn one.</p>';
+  return h + '<p class="intro">Boost length by streak: ' + T.BOOST_WEEKS.map((m, i) => (i < T.BOOST_WEEKS.length - 1 ? 'week ' + (i + 1) : 'week ' + (i + 1) + '+') + ' ' + m + 'm').join(", ") +
+    ', plus up to ' + T.BOOST_STRENGTH + 'm from Compliance readiness. Every ' + T.HOLD_EVERY + ' days in a row earns a Legal Hold (max ' + T.HOLD_MAX + '), which covers one missed complaint.</p><button class="btn" data-act="close">Close</button>';
+}
+function listText(c){ return '$' + listAmt(c).toLocaleString("en-US") + (Math.abs(freqEff(c) - 1) < 1e-9 ? ' a day' : ' every ' + num(freqEff(c)) + ' days') + (c.mult < 1 ? ' (' + Math.round(c.mult*100) + '% confidence)' : ''); }
+function feeText(c){ return pct(feeOf(c)) + (FX.sql > 1 || Math.abs(volMult(c) - 1) > 1e-9 ? ' (base ' + pct(c.fee) + (Math.abs(volMult(c) - 1) > 1e-9 ? ', negotiated' : '') + (FX.sql > 1 ? ', + SQL' : '') + ')' : ''); }
+function clientStats(c){          // the rows that follow the Negotiation sliders live
+  const pl = projLiq(c), nl = listedToday(c) ? "Today; next in " + days(nextListIn(c)) : "In " + days(nextListIn(c));
+  return '<dt>Lists</dt><dd id="cmList">' + listText(c) + '</dd><dt>Next listing</dt><dd id="cmNext">' + nl + '</dd>' +
+    '<dt>Fee rate</dt><dd id="cmFee">' + feeText(c) + '</dd><dt>Ages out at</dt><dd>' + ageOf(c) + ' days</dd><dt>Confidence</dt><dd>' + Math.round(c.mult * 100) + '%</dd>' +
+    '<dt>Projected liquidation</dt><dd id="cmLiq" class="' + liqClass(pl) + '">' + Math.round(pl * 100) + '%</dd>';
+}
+function slider(key, label, v){
+  return '<label class="slider"><span>' + label + '</span><span class="ends"><small>Less</small><input type="range" min="-100" max="100" step="5" value="' + Math.round((v || 0) * 100) + '" data-neg="' + key + '" aria-label="' + label + '"><small>More</small></span></label>';
+}
+function upsSheet(){
+  let h = '<h2>Office upgrades</h2><p class="intro">One-time purchases for the office. Small boosts that matter most early on.</p>';
+  for(const u of UPGRADES){
+    const own = !!S.ups[u.id];
+    h += '<div class="up-row' + (own ? ' owned' : '') + '"><div><div class="t">' + u.name + '</div><div class="d">' + u.desc + '</div></div>' +
+      (own ? '<span class="lbl">Owned</span>' : '<button class="btn" data-act="buyUp" data-id="0" data-up="' + u.id + '"' + (S.cash < u.cost ? ' disabled' : '') + '>' + money(u.cost) + '</button>') + '</div>';
+  }
+  return h + '<button class="btn" data-act="close">Close</button>';
+}
+function aptLine(type){
+  const list = S.staff.filter(k => k.dept === "col" && k.apts.includes(type));
+  return 'Collectors with aptitude: ' + (list.length ? list.map(k => '<b>' + k.name + '</b> (' + (clientById(k.client) ? 'on ' + clientById(k.client).name : 'unassigned') + ')').join(", ") : 'none');
+}
+function cleanName(v){ return v.replace(/[<>&"]/g, "").replace(/\s+/g, " ").trim().slice(0, 28); }
+function nameField(name, cls){       // tap a name in its window to rename it
+  if(M && M.renaming) return '<span class="rename"><input id="renameInput" maxlength="28" autocomplete="off" aria-label="New name" value="' + name + '">' +
+    '<button type="button" class="btn slim primary" data-act="renameSave">Save</button><button type="button" class="btn slim" data-act="renameCancel">Cancel</button></span>';
+  return '<button type="button" class="namebtn ' + cls + '" data-act="rename" title="Tap to rename">' + name + '<span class="pen" aria-hidden="true">✎</span></button>';
+}
+function renameTarget(){ return !M ? null : M.kind === "emp" ? staffById(M.id) : M.kind === "client" ? clientById(M.id) : null; }
+function saveRename(){
+  const t = renameTarget(), inp = $("renameInput"), v = inp ? cleanName(inp.value) : "";
+  if(t && v){ t.name = v; dirty = true; save(); }
+  if(M) M.renaming = false;
+}
+function renderModal(){
+  modalDirty = false; lastModal = performance.now();
+  if(M && M.renaming && $("renameInput")) return;   // don't redraw under the player's typing
+  if(M && M.sliding) return;                          // or under a slider being dragged
+  if(!M) return;
+  let h = "";
+  if(M.kind === "hire"){
+    const cd = S.candidates; if(!cd){ closeModal(); return; }
+    h = '<h2>Pick a hire</h2><p class="intro">The recruiter found three ' + (cd.dept === "col" ? "collectors" : DEPTS[cd.dept].name + " candidates") +
+      '. Hire one, or pass and pay <b>' + money(hireCost(cd.dept) || 0) + '</b> again for three more.' + (cd.dept !== "col" ? ' Power is what they add to a task; an aptitude adds 2.' : '') + ' Quirks raise the starting wage; candidates with none are cheaper.</p>';
+    cd.list.forEach((c, i) => {
+      const pw = c.dept !== "col" ? T.POWER_BASE[c.dept] + 1 : 0;
+      h += '<div class="cand"><div class="cand-head"><span class="cand-name">' + c.name + '</span><span class="num"><b>$' + c.w0 + '</b>/wk</span></div>' +
+        (c.dept === "col" ? '<p>Base efficiency <b class="num">' + r1(c.base) + ' AR/s</b>' + (c.quirks.length ? '' : ' · <span class="muted">no quirks, so ' + pct(1 - T.QUIRKLESS_WAGE) + ' cheaper</span>') + '</p>'
+          : '<p>Power <b class="num">' + pw + '</b>' + (c.apts.length ? ', or <b class="num">' + (pw + T.APT_LEVELS) + '</b> on ' + c.apts.map(a => TASKS[c.dept][a].name).join(" or ") : ' on any task') + '</p>') +
+        chips("Aptitudes", aptChips(c)) + chips("Quirks", quirkChips(c)) +
+        (c.quirks.length ? '<p class="intro" style="font-size:12px">' + quirkNotes(c) + '</p>' : '') +
+        '<button class="btn" data-act="cand" data-i="' + i + '">Hire ' + c.name + '</button></div>';
+    });
+    h += '<button class="btn danger" data-act="pass">Pass on all three</button>';
+  } else if(M.kind === "prospects"){
+    h = '<h2>Prospective clients</h2>';
+    if(M.id === "first") h += '<p class="intro">Word is getting around. These businesses want you to handle their past-due accounts. From now on, a new list arrives each week, and how many prospects show up depends on that week\'s liquidation rate.</p>';
+    else if(S.prospects.length) h += '<p class="intro">Last week\'s liquidation of <b>' + pct(S.prosLiq ?? liquidation()) + '</b> drew these prospects. A new list arrives in <b>' + days(WEEK - ((S.day - 1) % WEEK)) + '</b>.</p>';
+    else h += '<p class="intro">' + (S.prosLiq === null ? 'Your first weekly list arrives' : 'No prospects this week. Last week\'s liquidation was <b>' + pct(S.prosLiq) + '</b>; you need at least <b>70%</b> to draw one. The next list arrives') + ' in <b>' + days(WEEK - ((S.day - 1) % WEEK)) + '</b>.</p>';
+    S.prospects.forEach((p, i) => {
+      h += '<div class="cand"><div class="cand-head"><span class="cand-name">' + p.name + '</span><span class="lbl">' + TYPES[p.type] + '</span></div>' +
+        '<p class="client-terms">' + termsLine(p, p.amt) + '</p>' +
+        '<p class="intro" style="font-size:12.5px">About <b>$' + Math.round(daily(p)).toLocaleString("en-US") + '</b> of AR a day, worth <b>' + money(daily(p) * p.fee * FX.sql) + '</b> a day in fees if you work all of it.</p>' +
+        '<p class="intro" style="font-size:12.5px">' + aptLine(p.type) + '</p>' +
+        '<button class="btn" data-act="sign" data-i="' + i + '">Sign ' + p.name + '</button></div>';
+    });
+    h += '<button class="btn" data-act="close">Close</button>';
+  } else if(M.kind === "client"){
+    const c = clientById(M.id); if(!c){ closeModal(); return; }
+    const staff = staffOn(c), oldest = c.batches.length ? S.day - c.batches[0].day + 1 : 0, pl = projLiq(c);
+    let rate = 0; for(const k of staff) rate += effRate(k);
+    const nl = listedToday(c) ? "Today; next in " + days(nextListIn(c)) : "In " + days(nextListIn(c));
+    h = '<div class="cand-head"><h2>' + nameField(c.name, "") + '</h2><span class="lbl">' + TYPES[c.type] + '</span></div>' +
+      (c.lowDays ? '<p class="banner" style="margin:0">' + riskLine(c) + '</p>' : '') +
+      (FX.negOn ? '<div class="nego"><span class="k">Negotiation · up to ±' + pct(FX.negR) + '</span>' + slider("negSize", "List size", c.negSize) + slider("negFreq", "List frequency", c.negFreq) +
+        '<span class="muted" style="font-size:12px">More volume lowers the fee rate; less raises it.</span></div>' : '') + '<dl class="stats">' + clientStats(c) +
+      '<dt>AR on hand</dt><dd>' + whole(arOf(c)) + '</dd><dt>Oldest accounts</dt><dd>' + (oldest ? days(oldest) : '—') + '</dd>' +
+      '<dt>Recovered</dt><dd>' + whole(c.recovered) + '</dd><dt>Fees earned</dt><dd>' + whole(c.fees) + '</dd><dt>Returned unworked</dt><dd>' + whole(c.returned) + '</dd></dl>' +
+      '<button class="btn" data-act="manage">Collectors: ' + (staff.length ? staff.map(k => k.name).join(", ") + ' (' + r1(rate) + ' AR/s)' : 'none') + '<small>' + (M.manage ? 'Tap a name to move them' : 'Tap to assign or unassign') + '</small></button>';
+    if(M.manage){
+      const row = (k, act, note) => '<button class="btn slim" data-act="' + act + '" data-id="' + k.id + '">' + k.name + ' <span class="muted">· Lv ' + lvName(k) + ' · ' + r1(lvRate(k)) + ' AR/s' + (k.apts.includes(c.type) ? ' · aptitude' : '') + '</span><small>' + note + '</small></button>';
+      const cols = staffOf("col"), here = cols.filter(k => k.client === c.id), none = cols.filter(k => !clientById(k.client)), other = cols.filter(k => k.client !== c.id && clientById(k.client));
+      h += '<div class="assign-list">' +
+        (here.length ? '<span class="k">On this client</span>' + here.map(k => row(k, "cunassign", "Tap to unassign")).join("") : '') +
+        (none.length ? '<span class="k">Unassigned</span>' + none.map(k => row(k, "cassign", "Tap to assign here")).join("") : '') +
+        (other.length ? '<span class="k">On other clients</span>' + other.map(k => row(k, "cassign", "On " + clientById(k.client).name + " · tap to move here")).join("") : '') +
+        (!cols.length ? '<span class="k">You have no collectors yet.</span>' : '') + '</div>';
+    }
+    if(S.clients.length > 1){
+      const armed = armedKey === "term" + c.id;
+      h += '<button class="btn danger' + (armed ? ' armed' : '') + '" data-act="terminate" data-id="' + c.id + '">' + (armed ? 'Tap again to end the contract' : 'Terminate contract') +
+        '<small>' + (armed ? 'Their ' + whole(arOf(c)) + ' of AR goes back' : 'Unworked AR goes back to them; their collectors move to another client') + '</small></button>';
+    } else h += '<p class="intro">You can\'t drop your only client, and your only client won\'t cancel.</p>';
+    h += '<button class="btn" data-act="close">Close</button>';
+  } else if(M.kind === "emp"){
+    const e = staffById(M.id); if(!e){ closeModal(); return; } h = empSheet(e);
+  } else if(M.kind === "train"){
+    const e = staffById(M.id); if(!e){ closeModal(); return; } h = trainSheet(e);
+  } else if(M.kind === "chats"){
+    h = chatSheet(M.id);
+  } else if(M.kind === "inbox"){
+    h = inboxSheet();
+  } else if(M.kind === "boosts"){
+    h = boostSheet();
+  } else if(M.kind === "compIntro"){
+    h = '<h2>Regulatory complaints</h2><p class="intro">Your agency is large enough that you need a Compliance department to ensure you\'re not violating any regulations and to handle regulatory complaints.</p>' +
+      '<p class="intro">From now on, one complaint arrives every day. Resolve it before midnight to keep your streak and earn a 2× fees boost; every ' + T.HOLD_EVERY + ' days in a row also earns a Legal Hold that covers a missed day. Ignore it and you lose your streak and take a sanction.</p>' +
+      '<p class="intro">A Compliance department makes complaints milder and cheaper to handle. You can now choose it when you expand. Today\'s complaint is waiting in your inbox.</p><button class="btn primary" data-act="inbox">Open the inbox</button><button class="btn" data-act="close">Later</button>';
+  } else if(M.kind === "missed"){
+    const log = M.log || [];
+    h = '<h2>' + (log.length > 1 ? 'While you were away' : 'You missed a complaint') + '</h2><p class="intro">Unresolved complaints by midnight:</p><ul class="missed">' +
+      log.map(x => '<li><b>' + prettyDate(x.c.date) + ' · ' + SEVS[x.c.sev].name + ':</b> ' + x.text + '</li>').join("") + '</ul>' +
+      '<p class="intro">Streak: <b>' + days(S.streak) + '</b> · Legal Holds left: <b>' + S.holds + '</b></p><button class="btn" data-act="close">OK</button>';
+  } else if(M.kind === "ups"){
+    h = upsSheet();
+  } else if(M.kind === "expand"){
+    const cost = expCost();
+    h = '<h2>Expand the office</h2><p class="intro">Adds a row of 3 cubicles for <b>' + money(cost) + '</b>. Pick the department that moves in.' + (S.cash < cost ? ' You need <b>' + money(cost - S.cash) + '</b> more.' : '') + '</p>';
+    for(const [k, d] of Object.entries(DEPTS)){
+      const locked = k === "comp" && !S.compUnlocked;
+      h += '<button class="btn slotbtn' + (d.soon || locked ? ' soon' : '') + '" data-act="expand" data-dept="' + k + '"' + (d.soon || locked || S.cash < cost ? ' disabled' : '') + '><span>' + d.name +
+        (capacity(k) && !d.soon ? ' <span class="muted">· ' + capacity(k) + ' cubicles now</span>' : '') + '</span><small>' + (d.soon ? 'Not available yet' : locked ? 'Unlocks when you have ' + T.COMP_AT + ' clients at once' : d.desc) + '</small></button>';
+    }
+    h += '<button class="btn" data-act="close">Close</button>';
+  }
+  const sh = $("sheet");
+  if(sh._h !== h){ sh._h = h; sh.innerHTML = h; }
+}
+
+/* ---------- client cards ---------- */
+const cards = new Map();
+let cardSig = "";
+function buildClients(){
+  const sig = S.clients.map(c => c.id).join(",");
+  if(sig === cardSig) return;
+  cardSig = sig;
+  const box = $("clients"); box.innerHTML = ""; cards.clear();
+  for(const c of S.clients){
+    const el = document.createElement("article");
+    el.className = "client"; el.tabIndex = 0; el.setAttribute("role", "button"); el.dataset.act = "client"; el.dataset.id = c.id;
+    el.innerHTML = '<div class="client-top"><span class="client-id"><span class="client-name"></span><span class="client-type"><span class="client-dot">·</span><span class="lbl"></span></span></span><span class="client-liq"></span></div><div class="client-terms"></div>' +
+      '<div class="inv" aria-label="Listed inventory, newest on the left"><span class="inv-lbl inv-new"></span><span class="inv-lbl inv-old"></span><div class="inv-track"></div></div>' +
+      '<div class="client-staff"></div><div class="client-risk"></div>';
+    box.appendChild(el);
+    const q = s => el.querySelector(s);
+    cards.set(c.id, {el, name:q(".client-name"), type:q(".lbl"), terms:q(".client-terms"), track:q(".inv-track"), oldL:q(".inv-old"), newL:q(".inv-new"),
+      staff:q(".client-staff"), liq:q(".client-liq"), risk:q(".client-risk"), chunks:new Map(), newUntil:0, lastDay:c.batches.length ? c.batches[c.batches.length-1].day : 0});
+  }
+}
+function ageColor(age, max){ const t = Math.min(1, age / Math.max(1, max - 1)); return "hsl(" + (128 - 128*t) + " 62% 44%)"; }
+function drawClient(c, r){
+  setText(r.name, c.name); setText(r.type, TYPES[c.type]);
+  setHTML(r.terms, termsLine(c, listAmt(c), c.mult, feeOf(c)));
+  const staff = staffOn(c), pl = projLiq(c);
+  setHTML(r.staff, staff.length ? 'Collectors: <b>' + staff.map(k => k.name).join(", ") + '</b>' : '<span class="neg">No collectors assigned</span>');
+  setHTML(r.liq, 'Projected liquidation: <b class="liq ' + liqClass(pl) + '">' + Math.round(pl * 100) + '%</b>');
+  setText(r.risk, riskLine(c)); r.risk.hidden = !c.lowDays;
+  const age = ageOf(c), full = daily(c) * age, live = new Set(), newestFirst = c.batches.slice().reverse();
+  let x = 0, oldestLeft = 0, oldestW = 0;
+  newestFirst.forEach((b, i) => {
+    live.add(b.day);
+    let el = r.chunks.get(b.day);
+    if(!el){ el = document.createElement("i"); el.style.width = "0%"; r.chunks.set(b.day, el); }
+    if(r.track.children[i] !== el) r.track.insertBefore(el, r.track.children[i] || null);
+    const w = 100 * b.amt / full;
+    setStyle(el, "width", w.toFixed(2) + "%");
+    setStyle(el, "background", ageColor(S.day - b.day, age));
+    if(i === newestFirst.length - 1){ oldestLeft = x; oldestW = w; }
+    x += w;
+  });
+  for(const [d, el] of r.chunks) if(!live.has(d)){ el.remove(); r.chunks.delete(d); }
+  const o = r.oldL, oldest = c.batches[0];
+  if(oldest){
+    const oa = S.day - oldest.day + 1;
+    setText(o, days(oa));
+    const tw = r.track.clientWidth, lw = o.offsetWidth;
+    const minX = performance.now() < r.newUntil ? r.newL.offsetWidth + 8 : 0;
+    const px = Math.round(Math.max(minX, Math.min(tw - lw, Math.min(oldestLeft + oldestW/2, 100) / 100 * tw - lw/2)));
+    setStyle(o, "transform", "translateX(" + px + "px)");
+    o.hidden = c.batches.length < 2 && oa === 1;
+  } else o.hidden = true;
+  const newest = c.batches[c.batches.length - 1];
+  if(newest && newest.day > r.lastDay){
+    if(newest.day === S.day){ setText(r.newL, "+" + whole(newest.amt)); r.newL.classList.remove("show"); void r.newL.offsetWidth; r.newL.classList.add("show"); r.newUntil = performance.now() + 2200; }
+    r.lastDay = newest.day;
+  }
+}
+
+/* ---------- departments ---------- */
+function deptCubes(dept){
+  const list = staffOf(dept), cap = capacity(dept);
+  let h = "";
+  for(let i = 0; i < cap; i++){
+    const e = list[i];
+    if(e){
+      const sub = dept === "col" ? (clientById(e.client) || {name:"Unassigned"}).name : dept === "comp" && compBusy() ? "On a complaint" : TASKS[dept][e.task].name;
+      const asks = S.requests.some(r => r.id === e.id), boosted = e.boost && S.t < e.boost.until;
+      const body = inChat(e)
+        ? '<span class="away"></span><span class="cname">' + e.name + '</span><span class="cmeta">in your office · ' + secs(S.chat.until - S.t) + '</span>'
+        : e.train
+        ? '<span class="away"></span><span class="cname">' + e.name + '</span><span class="cmeta">training · ' + secs(e.train.dur - e.train.t) + '</span>'
+        : '<span class="person" data-fig="' + e.id + '" style="--shirt:' + e.shirt + ';--hair:' + e.hair + '"></span><span class="cname">' + e.name + (asks ? ' <span class="ask talkask" title="Wants to talk">…</span>' : '') + (boosted ? ' <span class="boosted" title="Fired up from a chat">▲</span>' : '') + '</span>' +
+          '<span class="cmeta">Lv ' + lvName(e) + (dept === "col" ? ' · ' + r1(effRate(e)) + '/s' : ' · ' + num(power(e))) + '</span>';
+      h += '<button class="cube' + (selected === e.id ? ' sel' : '') + '" data-act="sel" data-id="' + e.id + '"><span class="desk"></span>' + body + '<span class="cclient">' + sub + '</span></button>';
+    } else if(i === list.length){
+      h += '<button class="cube empty" data-act="hire" data-dept="' + dept + '"><span class="hire-plus">+ Hire</span><span class="hire-cost">' + short(hireCost(dept)) + '</span><span class="cmeta">see 3 candidates</span></button>';
+    } else h += '<button class="cube empty" disabled><span class="cmeta">empty cubicle</span></button>';
+  }
+  return h;
+}
+function effScore(t){ return T.FLAT_TASKS.includes(t) ? flatAvg(t) : FX.score[t]; }
+function scoreBadge(t){             // the score in use, and (for averaged tasks) where it's heading
+  const e = effScore(t), r = FX.raw[t] || 0; if(e < 0.05 && r < 0.05) return '';
+  const avg = T.FLAT_TASKS.includes(t);
+  return ' <span class="score">' + num(e) + '</span>' + (avg && Math.abs(e - r) >= 0.05 ? ' <span class="muted">' + (r > e ? '↑ ' : '↓ ') + num(r) + '</span>' : '');
+}
+function dayBar(t){                // fill = score in use; full bar = where it's heading. Overfull: hatched excess shrinking back to the tick.
+  if(!T.DAY_TASKS.includes(t)) return '';
+  const e = FX.score[t], r = FX.raw[t] || 0; if(e < 0.05 && r < 0.05) return '';
+  const top = Math.max(r, dayPeak(t), e), w = x => (Math.min(1, x / top) * 100).toFixed(1) + '%';
+  if(Math.abs(e - r) < 0.05) return '<span class="tbar"><i style="width:100%"></i></span>';
+  if(e < r) return '<span class="tbar"><i style="width:' + w(e) + '"></i></span><small class="tlbl">→ ' + num(r) + '</small>';
+  return '<span class="tbar"><i style="width:' + w(r) + '"></i><s style="left:' + w(r) + ';width:' + ((Math.min(1, e / top) - r / top) * 100).toFixed(1) + '%"></s><b style="left:' + w(r) + '"></b></span><small class="tlbl">→ ' + num(r) + '</small>';
+}
+function fxRows(dept){
+  const f = FX, n = f.count;
+  const txtOf = (t, txt) => f.raw[t] > 0 ? txt + (!n[t] ? ' <span class="muted">(CEO)</span>' : '') : effScore(t) >= 0.05 ? txt + ' <span class="muted">(nobody assigned; fading)</span>' : 'Nobody assigned';
+  const row = (t, txt) => '<dt>' + TASKS[dept][t].name + scoreBadge(t) + '</dt><dd>' + txtOf(t, txt) + dayBar(t) + '</dd>';
+  const note = txt => '<dt></dt><dd class="muted" style="font-size:12px">' + txt + '</dd>';
+  const od = quirkOdds();
+  if(dept === "hr") return row("staffing", "Hires " + pct(1 - f.hire) + " cheaper; candidates " + pct(od.two) + " two quirks, " + pct(od.none) + " none") +
+    row("benefits", "Collectors " + pct(f.benefits) + " faster; chat boosts last " + pct(f.chatDur - 1) + " longer") +
+    row("payroll", "Taking $" + r1(payRate() * T.DAY) + " a day off this week's payroll (" + pct(1 - f.payroll) + " of collector wages); $" + Math.round(S.paySaved).toLocaleString("en-US") + " saved so far") +
+    row("development", f.devs.length + " extra training slot" + (f.devs.length === 1 ? "" : "s"));
+  if(dept === "comp"){
+    const o = sevOdds(), dc = docCount();
+    const rrow = (t, txt) => '<dt>' + TASKS.comp[t].name + scoreBadge(t) + '</dt><dd>' + txt + '</dd>';
+    return '<dt>Next complaint</dt><dd>BBB ' + pct(o[0]) + ' · CFPB ' + pct(o[1]) + ' · Lawsuit ' + pct(o[2]) + '</dd>' +
+      rrow("validation", "AR freshness " + pct(arFreshness()) + "; milder complaints " + pct(valEffect())) +
+      rrow("fdcpa", "Average staff level " + num(avgLevel()) + "; milder complaints " + pct(fdcpaEffect())) +
+      rrow("legal", "Resolving " + pct(legalCut()) + " cheaper and faster") +
+      rrow("documentation", "Sanctions " + pct(docCut()) + " softer; " + ["nothing ruled out yet", "no employee loss", "no employee or star loss", "no employee, star or client loss"][Math.min(3, dc)]) +
+      (S.pen.length ? '<dt>Penalty</dt><dd>Resolving a complaint cut these averages · lifts in ' + hm(penLeft() * 1000) + '</dd>' : '') +
+      note("Each score is the task's average over the last 24 hours. Time away counts; paused time doesn't.");
+  }
+  if(dept === "cs") return row("reconciliation", "Confidence loss " + pct(1 - f.reconLoss) + " smaller, recovery " + pct(f.reconGain / (1 + upSum("conf")) - 1) + " faster") +
+    row("negotiation", "Sliders on every client, up to ±" + pct(f.negR)) +
+    row("settlement", pct(f.settChance) + " chance per second to settle: 3× AR, fees at " + pct(f.settFee)) +
+    row("extensions", "Age-out limits +" + pct(f.ext - 1));
+  return row("software", "Up to " + f.softCap + " at once, " + r1(f.softMult) + "× normal time") +
+    row("skip", "Every collector: " + pct(f.critChance) + " chance per second to collect double") +
+    row("sql", "Fees +" + pct(f.sql - 1)) +
+    '<dt>' + TASKS.it.website.name + scoreBadge("website") + '</dt><dd>Offline earnings at ' + pct(f.offline) + ' of daily fees</dd>';
+}
+function render(){
+  dirty = false; lastRender = performance.now();
+  const tabs = ["clients", "col", ...["hr", "it", "cs", "comp"].filter(d => S.rows.includes(d))];
+  if(!tabs.includes(tab)) tab = "clients";
+  let th = tabs.map(t => '<button class="tab' + (t === tab ? ' on' : '') + '" data-act="tab" data-tab="' + t + '" aria-pressed="' + (t === tab) + '">' + (t === "clients" ? "Clients" : DEPTS[t].tab || DEPTS[t].name) +
+    (t === "clients" && S.clients.some(c => c.lowDays) ? ' <span class="ask">!</span>' : '') + '</button>').join("");
+  if(S.expUnlocked) th += '<button class="tab expand" data-act="expandOpen" aria-label="Expand the office for ' + short(expCost()) + '">+ ' + (tabs.length > 2 ? '' : 'Expand ') + tiny(expCost()) + '</button>';
+  setHTML($("tabs"), th);
+  for(const t of ["clients", "col", "hr", "it", "cs", "comp"]) $("pane-" + t).hidden = t !== tab;
+  if(tab !== "clients"){
+    setHTML($("cubes-" + tab), deptCubes(tab));
+    if(tab !== "col") setHTML($("fx-" + tab), fxRows(tab));
+  }
+  const ceoT = slotTrainees("ceo")[0] || (S.chat && staffById(S.chat.id)), g = $("guestFig");
+  if(ceoT){ g.hidden = false; g.style.setProperty("--shirt", ceoT.shirt); g.style.setProperty("--hair", ceoT.hair); $("guestChair").hidden = true; }
+  else { g.hidden = true; $("guestChair").hidden = false; }
+  setHTML($("ceoTasks"), Object.entries(CEO_TASKS).filter(([k]) => k !== "regs" || S.compUnlocked).map(([k, t]) => {
+    const sub = t.dept === "col" ? "Weakest client" : (staffOf(t.dept).length ? "Leads " : "Stand-in · ") + (DEPTS[t.dept].tab || DEPTS[t.dept].name);
+    return '<button class="ceo-task' + (S.ceoTask === k ? ' on' : '') + '" data-act="ceoTask" data-task="' + k + '" aria-pressed="' + (S.ceoTask === k) + '">' + t.name + '<small>' + sub + '</small></button>';
+  }).join(""));
+  const left = UPGRADES.filter(u => !S.ups[u.id]).length, ub = $("upsBtn");
+  ub.hidden = !left; setText(ub, "Upgrades (" + left + ")");
+  const pb = $("prosBtn"); pb.hidden = !S.prosUnlocked; setText(pb, "Prospects (" + S.prospects.length + ") · New in " + days(WEEK - ((S.day - 1) % WEEK)));
+  const ib = $("inboxBtn"), nc = S.complaints.length, nr = S.requests.length;
+  ib.hidden = !nc && !nr;
+  setHTML(ib, 'Inbox:' + (nc ? ' ' + WARN + '(' + nc + ')' : '') + (nr ? ' <b class="talk">…</b>(' + nr + ')' : ''));
+  ib.setAttribute("aria-label", "Inbox: " + nc + " complaints, " + nr + " people want to talk");
+  const bb = $("boostBtn"); bb.hidden = !S.compUnlocked; setText(bb, "Boosts (" + S.boosts.length + ")");
+}
+
+function ceoEffectText(tg){
+  if(ceoBusy()) return "Resolving a complaint · " + num((S.ceoBusyUntil - S.t) / T.DAY) + " game days left. No tasks or training until then.";
+  if(S.chat){ const ce = staffById(S.chat.id); return "Chatting with " + (ce ? ce.name : "someone") + " · " + secs(S.chat.until - S.t) + " left. Your task resumes after."; }
+  if(!FX.ceoOn) return "Training pauses the CEO's task until it's done.";
+  const v = T.CEO_STANDIN * FX.ceoMult, lead = "+" + pct(T.CEO_LEAD * FX.ceoMult) + " to every task's score; tasks with nobody get 1.";
+  switch(S.ceoTask){
+    case "calls": return tg ? "Working " + r1(ceoRate()) + " AR/s for " + tg.name + " (lowest projected liquidation)." : "No accounts to work right now.";
+    case "chat": return FX.ceoMode === "lead" ? "Leading HR: " + lead : "Standing in for HR: collector wages " + pct(1 - Math.pow(T.PAYROLL, v)) + " lower, chat boosts last " + pct(T.CHAT_BENEFITS * v) + " longer.";
+    case "sheets": return FX.ceoMode === "lead" ? "Leading IT: " + lead : "Standing in for IT: " + pct(T.CRIT_STEP * v / 3) + " crit chance, offline earnings +" + pct(T.OFFLINE_STEP * v * 2 / 3) + ".";
+    case "regs": return FX.ceoMode === "lead" ? "Leading Compliance: " + lead : "Standing in for Compliance: +" + num(v / 2) + " each to Validation and FDCPA.";
+    case "lunch": return FX.ceoMode === "lead" ? "Leading Client Services: " + lead : "Standing in for Client Services: confidence loss " + pct(1 - Math.pow(T.RECON_LOSS, v)) + " smaller, recovery " + pct(T.RECON_GAIN * v) + " faster.";
+  }
+  return "";
+}
+function setPaused(p){
+  paused = p;
+  document.body.classList.toggle("paused", p);
+  const c = $("clock"); c.classList.toggle("paused", p);
+  c.setAttribute("aria-pressed", p); c.setAttribute("aria-label", p ? "Resume game" : "Pause game");
+}
+function toast(msg){               // notices stack (newest first, up to 4) until 10s after the latest
+  const t = $("toast"); if(t.hidden) t.innerHTML = "";
+  const p = document.createElement("p"); p.textContent = msg; t.prepend(p);
+  while(t.children.length > 4) t.lastChild.remove();
+  t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 10000);
+}
+function update(now = performance.now()){
+  computeFX();
+  if(!S.prosUnlocked && S.earned >= T.PROSPECT_AT && !M){ S.prosUnlocked = true; rollProspects(3); dirty = true; save(); openModal("prospects", "first"); }
+  if(!S.expUnlocked && S.earned >= T.EXPAND_AT){ S.expUnlocked = true; dirty = true; save(); toast("You've earned $20,000 in fees. You can now expand the office: tap + Expand."); }
+  if(!S.compUnlocked && S.clients.length >= T.COMP_AT && !M){ S.compUnlocked = true; S.compDay = null; checkComplaints(); dirty = true; openModal("compIntro"); }
+  if(now - lastCompCheck > 2000){ lastCompCheck = now; checkComplaints(); }
+  if(dirty || now - lastRender > 1000) render();
+  if(M && (modalDirty || (["client", "emp", "train", "chats", "ups", "inbox", "boosts"].includes(M.kind) && now - lastModal > 250))) renderModal();
+  const bt = $("boostTag"); bt.hidden = !(S.boostLeft > 0); if(S.boostLeft > 0) setText(bt, "2× · " + secs(S.boostLeft));
+
+  let gross = 0, arIn = 0, arOut = 0;
+  for(const c of S.clients){
+    const cap = capOf(c), listRate = daily(c) * c.mult / T.DAY, out = arOf(c) > daily(c) * 1.5 ? cap : Math.min(cap, listRate);
+    arIn += listRate; arOut += out; gross += out * feeOf(c);
+  }
+  const tg = FX.ceoMode === "calls" ? ceoTarget() : null;
+  if(tg){ const cr = ceoRate(); arOut += cr; gross += cr * feeOf(tg); }
+  setText($("cash"), money(S.cash)); $("cash").classList.toggle("neg", S.cash < 0);
+  setText($("arIn"), short(arIn * T.DAY)); setText($("arOut"), short(arOut * T.DAY)); setText($("feeDay"), short(gross * T.DAY));
+  const pr = payroll(), pd = Math.round(payDue()), due = WEEK - ((S.day - 1) % WEEK);
+  setHTML($("payroll"), pr ? "Payroll <b>$" + pd.toLocaleString("en-US") + "</b> due in " + days(due) + "." + (S.paySaved >= 0.5 ? ' <span class="muted">Saved $' + Math.round(S.paySaved).toLocaleString("en-US") + '</span>' : '') + (S.cash < 0 ? " <b class=neg>Overdrawn.</b>" : "") : "No staff on payroll yet.");
+  $("payBar").hidden = !pr; if(pr) $("payBar").firstChild.style.width = (pd / pr * 100).toFixed(2) + "%";
+  setText($("recd"), whole(S.recovered)); setText($("fees"), whole(S.earned)); setText($("liq"), Math.round(liquidation() * 100) + "%");
+  $("hDay").setAttribute("transform", "rotate(" + (S.dayT / T.DAY * 360) + " 32 32)");
+  $("hSec").setAttribute("transform", "rotate(" + secAngle + " 32 32)");
+  setText($("clockLbl"), paused ? "Paused" : "Day " + S.day);
+
+  buildClients();
+  if(tab === "clients") for(const c of S.clients) drawClient(c, cards.get(c.id));
+
+  const ceoT = slotTrainees("ceo")[0];
+  $("ceoBarWrap").hidden = !ceoT;
+  if(ceoT) setStyle($("ceoBar"), "transform", "scaleX(" + (ceoT.train.t / ceoT.train.dur).toFixed(3) + ")");
+  setText($("officeNote"), ceoT ? "Training " + ceoT.name + " · " + secs(ceoT.train.dur - ceoT.train.t) + " left." : ""); $("officeNote").hidden = !ceoT;
+  setText($("ceoEffect"), ceoEffectText(tg));
+  $("ceoFig").classList.toggle("busy", true);
+
+  document.querySelectorAll("[data-fig]").forEach(f => {
+    const k = staffById(+f.dataset.fig); if(!k) return;
+    const cl = k.dept === "col" && clientById(k.client);
+    f.classList.toggle("busy", k.dept === "col" ? !!cl && arOf(cl) > 0 && effRate(k) > 0 : true);
+  });
+  document.querySelectorAll('[data-act="hire"]').forEach(b => b.style.opacity = S.cash >= (hireCost(b.dataset.dept) ?? Infinity) ? 1 : .55);
+  const tb = $("trainBtn"), e = staffById(selected);
+  if(tb && e){ const why = trainBlock(e); tb.disabled = !!why; setText($("trainWhy"), why); }
+}
+
+/* ---------- loop, input, saving ---------- */
+function frame(now){
+  const real = Math.min((now - last) / 1000, T.AWAY_GRACE); last = now;
+  if(!paused){ secAngle = (secAngle + real * 360) % 360; meterTick(real); addPlay(real); advance(real * speed); }
+  update(now);
+  requestAnimationFrame(frame);
+}
+function save(){ S.stamp = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const j = JSON.parse(localStorage.getItem(KEY)); if(j && (Array.isArray(j.staff) || Array.isArray(j.collectors))) return j; }catch(e){} return null; }
+
+function act(b){
+  const a = b.dataset.act, i = +b.dataset.i, id = +b.dataset.id;
+  switch(a){
+    case "clock": setPaused(!paused); break;
+    case "ceoTask": if(CEO_TASKS[b.dataset.task]){ S.ceoTask = b.dataset.task; dirty = true; save(); } break;
+    case "ups": openModal("ups"); break;
+    case "buyUp": buyUp(b.dataset.up); break;
+    case "tab": tab = b.dataset.tab; dirty = true; $("scroller").scrollTop = 0; break;
+    case "hire": startHire(b.dataset.dept); break;
+    case "cand": hireCandidate(i); break;
+    case "pass": passCandidates(); break;
+    case "sel": selected = id; assignOpen = false; dirty = true; openModal("emp", id); popFrom(b); break;
+    case "assignOpen": assignOpen = !assignOpen; break;
+    case "assign": { const e = staffById(selected); if(e && (id === 0 || clientById(id))){ e.client = id || null; assignOpen = false; dirty = true; save(); } break; }
+    case "task": { const e = staffById(selected); if(e && TASKS[e.dept] && TASKS[e.dept][b.dataset.task]){ e.task = b.dataset.task; assignOpen = false; dirty = true; save(); } break; }
+    case "manage": if(M) M.manage = !M.manage; break;
+    case "cassign": { const e = staffById(id); if(e && M) { e.client = M.id; dirty = true; save(); } break; }
+    case "cunassign": { const e = staffById(id); if(e) { e.client = null; dirty = true; save(); } break; }
+    case "train": {
+      const e = staffById(selected); if(!e || trainBlock(e)) break;
+      if(slotList().length === 1) startTraining([e.id], "ceo"); else openModal("train", e.id);
+      break;
+    }
+    case "slot": {
+      const v = b.dataset.slot, sid = v === "ceo" || v === "soft" ? v : +v;
+      if(sid === "soft"){ M.batch = [M.id]; } else startTraining([M.id], sid);
+      break;
+    }
+    case "batchToggle": if(M && M.batch){ M.batch = M.batch.includes(id) ? M.batch.filter(x => x !== id || x === M.id) : M.batch.length < FX.softCap ? [...M.batch, id] : M.batch; } break;
+    case "batchStart": if(M && M.batch) startTraining(M.batch, "soft"); break;
+    case "batchBack": if(M) M.batch = null; break;
+    case "fire": { const e = staffById(selected); if(e && confirmTap("fire" + e.id)) fire(e.id); break; }
+    case "chats": openModal("chats"); break;
+    case "inbox": openModal("inbox"); break;
+    case "resolve": if(b.dataset.how === "ceo" && S.chat){ confirmEnd = id; modalDirty = true; } else resolveComplaint(id, b.dataset.how); break;
+    case "resolveYes": confirmEnd = null; resolveComplaint(id, "ceo"); break;
+    case "resolveNo": confirmEnd = null; modalDirty = true; break;
+    case "boosts": openModal("boosts"); break;
+    case "useBoost": useBoost(i); break;
+    case "empChat": if(selected !== null) openModal("chats", selected); break;
+    case "chatBack": if(M && staffById(M.id)) openModal("emp", M.id); else closeModal(); break;
+    case "talk": {
+      const only = M && M.kind === "chats" ? M.id : undefined;
+      answerChat(id, +b.dataset.o);
+      if(only){ if(staffById(only)) openModal("emp", only); else closeModal(); }
+      else if(M && M.kind === "inbox" && !S.requests.length && !S.complaints.length && !S.chat) closeModal();
+      else modalDirty = true;
+      break;
+    }
+    case "client": openModal("client", id); break;
+    case "prospects": openModal("prospects"); break;
+    case "sign": sign(i); break;
+    case "terminate": if(confirmTap("term" + id)) terminate(id); break;
+    case "expandOpen": openModal("expand"); break;
+    case "expand": expand(b.dataset.dept); break;
+    case "close": closeModal(); break;
+    case "rename": if(M) M.renaming = true; break;
+    case "renameSave": saveRename(); break;
+    case "renameCancel": if(M) M.renaming = false; break;
+    case "dev": if(DEV_SPEED){ speed = +b.dataset.speed; setSpeed(); } break;
+    case "reset":
+      if(confirmTap("reset")){ closeModal(); S = fresh(); selected = null; tab = "clients"; cardSig = ""; dirty = true; save(); setText(b, "Reset game"); }
+      else { setText(b, "Tap again to erase"); setTimeout(() => setText(b, "Reset game"), 3000); }
+      break;
+  }
+  if(M) modalDirty = true;
+  update();
+  if(a === "rename"){ const inp = $("renameInput"); if(inp){ inp.focus(); inp.select(); } }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if(!b || b.disabled) return; act(b); });
+document.addEventListener("keydown", e => {
+  if((e.key === "Enter" || e.key === " ") && e.target.matches("article[data-act]")){ e.preventDefault(); act(e.target); }
+  if(e.target.id === "renameInput"){
+    if(e.key === "Enter"){ e.preventDefault(); saveRename(); modalDirty = true; update(); }
+    else if(e.key === "Escape"){ e.preventDefault(); M.renaming = false; modalDirty = true; update(); }
+    return;
+  }
+  if(e.key === "Escape" && M && M.kind !== "hire") closeModal();
+});
+$("modal").addEventListener("click", e => { if(e.target.id === "modal" && M && M.kind !== "hire" && !(M.kind === "prospects" && M.id === "first")) closeModal(); });
+// Negotiation sliders: update the client live without redrawing the window under the player's thumb
+document.addEventListener("input", e => {
+  const k = e.target.dataset && e.target.dataset.neg; if(!k || !M || M.kind !== "client") return;
+  const c = clientById(M.id); if(!c) return;
+  M.sliding = true; c[k] = +e.target.value / 100;
+  setText($("cmList"), listText(c)); setText($("cmNext"), listedToday(c) ? "Today; next in " + days(nextListIn(c)) : "In " + days(nextListIn(c)));
+  setText($("cmFee"), feeText(c)); const pl = projLiq(c), el = $("cmLiq"); setText(el, Math.round(pl * 100) + "%"); el.className = liqClass(pl);
+  dirty = true;
+});
+document.addEventListener("change", e => { if(e.target.dataset && e.target.dataset.neg && M){ M.sliding = false; modalDirty = true; save(); update(); } });
+function setSpeed(){ for(const s of [1,5,25]) $("sp" + s).classList.toggle("on", s === speed); }
+function measureHeader(){ document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px"); }
+
+function start(data){
+  const hot = data && (Array.isArray(data.staff) || Array.isArray(data.collectors));
+  S = normalize(hot ? data : (load() || fresh()));
+  computeFX();
+  if(meterInitPending){ meterFill(); meterInitPending = false; computeFX(); }
+  if(dayInitPending){ dayFill(); dayInitPending = false; computeFX(); }
+  for(const r of S.requests){ const e = staffById(r.id); if(e && !r.line) r.line = chatLine(e); }
+  if(!hot && S.stamp){
+    const away = (Date.now() - S.stamp) / 1000;
+    if(away > T.AWAY_GRACE){ awardOffline(away); meterTick(away, true); computeFX(); }
+    else if(away > 0){ meterTick(away); simulating = true; advance(away); simulating = false; }
+  }
+  let tk = ""; for(let k = 0; k < 12; k++){ const a = k * Math.PI / 6, r = k % 3 ? 24.5 : 22.5;
+    tk += '<line class="tick" x1="' + (32 + r*Math.sin(a)).toFixed(2) + '" y1="' + (32 - r*Math.cos(a)).toFixed(2) + '" x2="' + (32 + 27*Math.sin(a)).toFixed(2) + '" y2="' + (32 - 27*Math.cos(a)).toFixed(2) + '"/>'; }
+  $("ticks").innerHTML = tk;
+  setSpeed(); measureHeader(); window.addEventListener("resize", measureHeader);
+  if(S.candidates) openModal("hire");
+  last = performance.now(); update();
+  setInterval(save, 5000);
+  document.addEventListener("visibilitychange", () => {
+    if(document.hidden){ hiddenAt = Date.now(); save(); }
+    else if(hiddenAt !== null){
+      const away = (Date.now() - hiddenAt) / 1000; hiddenAt = null;
+      if(away > T.AWAY_GRACE){ last = performance.now(); awardOffline(away); meterTick(away, true); computeFX(); }   // the world stays frozen; cash changes and score meters keep averaging
+      checkComplaints();
+    }
+  });
+  window.claude?.hot?.snapshot?.(() => S);
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+
+</body>
+</html>
