@@ -593,7 +593,7 @@ For the editor only: pixel-art (layers of a sprite with the same id), stamps, pa
 ## Rules
 
 1. **The file name is the entry's id.** It is made from the first name the entry had, in lower-case-with-dashes, and never changes. The display name is \`name\` inside the file.
-2. **Entries refer to each other as \`type/id\`**, for example \`"sprite": "sprites/hero-down-1"\` means \`data/sprites/hero-down-1.json\`. Flags work the same way: \`"flag": "flags/met-paya"\`. Samples add who it's from: \`"en:enemies/slime"\` or \`"th:people/paya"\`.
+2. **Entries refer to each other as \`type/id\`**, for example \`"sprite": "sprites/hero-down-1"\` means \`data/sprites/hero-down-1.json\`. Flags work the same way: \`"flag": "flags/met-ana"\`. Samples add who it's from: \`"en:enemies/slime"\` or \`"th:people/ana"\`.
 3. **A sprite file points to its picture** with a path from the project folder: \`"image": "assets/sprites/hero-down-1.png"\`.
 4. **Painted layers are lists of text rows**, one character per tile. \`.\` means nothing painted. Layers: ground, decoration, above, spawnZones, triggers, places. An unpainted layer or cell is left out.
 5. **Painted characters are codes**, up to 62 of each: ground, decoration and above use the \`code\` in \`data/tile-types\`; triggers use the \`code\` in \`data/triggers\`; places use the \`code\` in \`data/places\`; spawnZones uses \`1\`. Palettes list tile codes.
