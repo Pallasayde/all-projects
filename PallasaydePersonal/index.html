@@ -33,10 +33,19 @@
     article h1 { font-size: 2.25rem; margin: 1.5rem 0 .75rem; }
     article h2 { border: 0; color: inherit; font-size: 1.75rem; margin: 2rem 0 .5rem; padding: 0; }
     article h3 { font-weight: 400; font-size: 1.375rem; margin: 1.5rem 0 .5rem; }
-    article p.pre { white-space: pre-wrap; }
+    article .pre { white-space: pre-wrap; }
     article ul, article ol { list-style: revert; padding-left: 1.5rem; margin: .75rem 0; }
     article li { border: 0; }
     article blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 1px solid #000; }
+    article h4 { font-weight: 400; font-style: italic; margin: 1.25rem 0 .5rem; }
+    article li.check { list-style: none; margin-left: -1.25rem; }
+    article pre { overflow-x: auto; }
+    .tablewrap { overflow-x: auto; margin: 1rem 0; }
+    table { border-collapse: collapse; }
+    th, td { text-align: left; vertical-align: top; padding: .5rem .9rem .5rem 0; border-bottom: 1px solid #0006; overflow-wrap: normal; min-width: 6rem; }
+    th { font-weight: 400; color: var(--soft); border-bottom: 2px solid #000; }
+    select { font: inherit; color: inherit; width: 100%; min-height: 44px; background: #dfe6e5; border: 1px solid #000; padding: .4rem; }
+    label.wide { flex: 1 1 100%; }
     iframe { width: 100%; height: 80vh; border: 1px solid #000; background: #fff; margin-top: 1rem; }
   </style>
 </head>
@@ -74,9 +83,10 @@
   // The list and any documents live in a private GitHub repo, in the folder "Personal":
   //   Personal/list.json   {"items":[{"name","what","link"} or {"name","what","file"}]}
   //   Personal/files/...   the documents
+  //   {"name","what","note"} opens a file straight from the private repo claude-notes, so it's always the latest version
   // Nothing private is in this page. It uses the same saved key as /2D-Tool/SerpentSynth/.
   (() => {
-    const REPO = "Pallasayde/private-project-data", FOLDER = "Personal", KEY = "2dtool.ghkey." + REPO;
+    const REPO = "Pallasayde/private-project-data", NOTES = "Pallasayde/claude-notes", FOLDER = "Personal", KEY = "2dtool.ghkey." + REPO;
     // Shown until a list has been saved. These pages are already public, just not on the homepage.
     const STARTER = [
       { name: "Serpent Synth", what: "The RPG, opened in the 2D Tool.", link: "/2D-Tool/SerpentSynth/" },
@@ -92,17 +102,17 @@
     const show = id => { for (const x of ["lock", "home", "reader"]) $(x).hidden = x !== id; };
     const enc = p => p.split("/").map(encodeURIComponent).join("/");
 
-    async function api(path, { method = "GET", body, raw } = {}) {
+    async function api(path, { method = "GET", body, raw, repo = REPO } = {}) {
       let r;
       try {
-        r = await fetch(`https://api.github.com/repos/${REPO}${path}`, { method, cache: "no-store", body: body && JSON.stringify(body),
+        r = await fetch(`https://api.github.com/repos/${repo}${path}`, { method, cache: "no-store", body: body && JSON.stringify(body),
           headers: { Authorization: "Bearer " + key, Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
       } catch (_) { throw Object.assign(new Error("GitHub can't be reached. Check your connection."), { status: 0 }); }
       if (r.ok) return raw ? r.arrayBuffer() : r.json();
       const m = r.status === 401 ? "GitHub didn't accept this key. It may have expired or been mistyped."
         : r.status === 403 ? "GitHub refused. The key may be missing the \"Contents: Read and write\" permission, or GitHub may need a short break."
         : r.status === 409 || r.status === 422 ? "This was changed somewhere else since you opened it. Reload the page, then make your change again."
-        : r.status === 404 ? "This key can't open the private repo." : `GitHub had a problem (${r.status}). Try again.`;
+        : r.status === 404 ? repo === NOTES ? "Your key can't open that in claude-notes." : "This key can't open the private repo." : `GitHub had a problem (${r.status}). Try again.`;
       throw Object.assign(new Error(m), { status: r.status });
     }
     const b64 = buf => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); };
@@ -130,8 +140,8 @@
     function draw() {
       if (draft) return drawEdit();
       $("list").replaceChildren(...items.map(x => {
-        const a = el("a", { href: x.file ? "#" : safeLink(x.link) || "#" }, el("span", { className: "name", textContent: x.name }), el("span", { className: "what", textContent: x.what || "" }));
-        if (x.file) a.onclick = e => { e.preventDefault(); read(x); };
+        const a = el("a", { href: x.file || x.note ? "#" : safeLink(x.link) || "#" }, el("span", { className: "name", textContent: x.name }), el("span", { className: "what", textContent: x.what || "" }));
+        if (x.file || x.note) a.onclick = e => { e.preventDefault(); read(x); };
         return el("li", {}, a);
       }));
       $("tools").replaceChildren(btn("Edit this list", () => { draft = items.map(x => ({ ...x })); say(""); draw(); }), btn("Lock on this device", lock, "link"));
@@ -146,13 +156,35 @@
       const move = (i, d) => { const [x] = draft.splice(i, 1); draft.splice(i + d, 0, x); draw(); };
       $("list").replaceChildren(...draft.map((x, i) => el("li", { className: "edit" },
         field(x, "name", "Name"), field(x, "what", "Description"),
-        x.file ? el("p", { className: "file", textContent: "Document: " + (x.upload ? x.upload.name : x.file) }) : field(x, "link", "Address"),
+        x.note ? el("p", { className: "file", textContent: "From claude-notes: " + x.note }) : x.file ? el("p", { className: "file", textContent: "Document: " + (x.upload ? x.upload.name : x.file) }) : field(x, "link", "Address"),
         el("div", { className: "row" },
           Object.assign(btn("Move up", () => move(i, -1)), { disabled: !i }), Object.assign(btn("Move down", () => move(i, 1)), { disabled: i === draft.length - 1 }),
           x.file ? fileBtn("Replace document", x) : "", btn("Remove", () => { draft.splice(i, 1); draw(); })))));
       $("tools").replaceChildren(
         btn("Add a link", () => { draft.push({ name: "", what: "", link: "" }); draw(); $("list").lastChild.querySelector("input").focus(); }),
-        fileBtn("Add a document", null), btn("Save", save), btn("Cancel", () => { draft = null; say(""); draw(); }, "link"));
+        btn("Add from claude-notes", fromNotes), fileBtn("Upload a document", null), btn("Save", save), btn("Cancel", () => { draft = null; say(""); draw(); }, "link"));
+    }
+    async function canSeeNotes() { try { await api("", { repo: NOTES }); return true; } catch (e) { if (e.status === 404 || e.status === 403) return false; throw e; } }
+    const NO_NOTES = "Your key doesn't have access to claude-notes yet. On GitHub, edit the key and add claude-notes to its repositories. Then try again here.";
+    async function fromNotes() {
+      if (busy) return; busy = true; say("Looking in claude-notes…");
+      try {
+        if (!await canSeeNotes()) return say(NO_NOTES, true);
+        const t = await api("/git/trees/HEAD?recursive=1", { repo: NOTES });
+        const files = t.tree.filter(f => f.type === "blob" && /\.(md|txt|pdf|html?|png|jpe?g|gif|webp)$/i.test(f.path)).map(f => f.path);
+        const s = el("select", { id: "notefile" }, el("option", { value: "", textContent: "Choose a file" })), groups = {};
+        for (const f of files) {
+          const m = f.match(/^(?:projects\/)?([^/]+)\/(.+)$/), g = m ? m[1] : "claude-notes";
+          (groups[g] = groups[g] || s.appendChild(el("optgroup", { label: g }))).append(el("option", { value: f, textContent: m ? m[2] : f }));
+        }
+        s.onchange = () => {
+          if (!s.value) return;
+          const n = s.value.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+          draft.push({ name: n[0].toUpperCase() + n.slice(1), what: "", note: s.value }); draw(); say("Added. Tap Save to keep it."); $("list").lastChild.scrollIntoView({ block: "center" });
+        };
+        $("tools").prepend(el("label", { className: "wide" }, "File in claude-notes", s)); $("tools").querySelectorAll("button").forEach(b => { if (b.textContent === "Add from claude-notes") b.hidden = true; });
+        say(""); s.focus();
+      } catch (e) { say(e.message, true); } finally { busy = false; }
     }
     // A real file control laid over the button, so the tap goes straight to it (some browsers ignore a file picker opened by a script).
     function fileBtn(text, target) {
@@ -179,7 +211,7 @@
       if (busy) return;
       for (const x of draft) {
         x.name = (x.name || "").trim(); if (!x.name) return say("Everything in the list needs a name.", true);
-        if (!x.file) { x.link = (x.link || "").trim(); if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(x.link)) x.link = "https://" + x.link; if (!x.link || !safeLink(x.link)) return say(`"${x.name}" needs an address, like /VN-Maker/ or https://example.com.`, true); }
+        if (!x.file && !x.note) { x.link = (x.link || "").trim(); if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(x.link)) x.link = "https://" + x.link; if (!x.link || !safeLink(x.link)) return say(`"${x.name}" needs an address, like /VN-Maker/ or https://example.com.`, true); }
       }
       busy = true; $("home").querySelectorAll("button,input").forEach(b => b.disabled = true); say("Saving…");
       try {
@@ -189,7 +221,7 @@
           try { old = (await api(`/contents/${enc(path)}`)).sha; } catch (e) { if (e.status !== 404) throw e; }
           await put(path, await x.upload.arrayBuffer(), `Personal page: ${x.file}`, old); delete x.upload;
         }
-        const next = draft.map(x => x.file ? { name: x.name, what: x.what || "", file: x.file } : { name: x.name, what: x.what || "", link: x.link });
+        const next = draft.map(x => x.note ? { name: x.name, what: x.what || "", note: x.note } : x.file ? { name: x.name, what: x.what || "", file: x.file } : { name: x.name, what: x.what || "", link: x.link });
         sha = await put(`${FOLDER}/list.json`, new TextEncoder().encode(JSON.stringify({ items: next }, null, 2) + "\n"), "Personal page: update the list", sha);
         items = next; draft = null; say("Saved."); draw();
       } catch (e) { say("Not saved. " + e.message, true); draw(); }
@@ -197,26 +229,46 @@
     }
 
     // ---- reading a document ----
-    function inline(s, into) {                             // **bold**, *italic*, [words](address); everything else stays as text
-      const re = /\*\*(.+?)\*\*|\*(\S(?:.*?\S)?)\*|\[([^\]]+)\]\(([^)\s]+)\)/g; let m, at = 0;
+    function inline(s, into) {                             // **bold**, *italic*, `code`, ~~struck~~, [words](address); everything else stays as text
+      const re = /\\([\\`*_{}\[\]()#+\-.!|<>~])|`([^`]+)`|\*\*(.+?)\*\*|~~(.+?)~~|\*(\S(?:.*?\S)?)\*|(?<![\p{L}\p{N}])_(\S(?:.*?\S)?)_(?![\p{L}\p{N}])|\[([^\]]+)\]\(([^)\s]+)\)/gu; let m, at = 0;
       while ((m = re.exec(s))) {
-        into.append(s.slice(at, m.index)); at = re.lastIndex;
-        if (m[1]) inline(m[1], into.appendChild(el("strong"))); else if (m[2]) inline(m[2], into.appendChild(el("em")));
-        else { const h = safeLink(m[4]); h ? into.append(el("a", { href: h, textContent: m[3], rel: "noopener" })) : into.append(m[3]); }
+        const next = re.lastIndex; into.append(s.slice(at, m.index)); at = next;
+        if (m[1]) into.append(m[1]); else if (m[2]) into.append(el("code", { textContent: m[2] }));
+        else if (m[3]) inline(m[3], into.appendChild(el("strong"))); else if (m[4]) inline(m[4], into.appendChild(el("s")));
+        else if (m[5] || m[6]) inline(m[5] || m[6], into.appendChild(el("em")));
+        else { const h = /^(https?:|\/|#)/.test(m[8]) && safeLink(m[8]); h ? into.append(el("a", { href: h, textContent: m[7], rel: "noopener" })) : inline(m[7], into); }
       }
       into.append(s.slice(at)); return into;
     }
+    const cells = l => l.trim().replace(/^\||(?<!\\)\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim());
     function markdown(t) {
-      const out = el("article"); let list = null, para = null;
-      const end = () => { list = para = null; };
-      for (const l of t.replace(/\r/g, "").split("\n")) {
-        let m;
-        if (!l.trim()) { end(); continue; }
-        if ((m = l.match(/^(#{1,6})\s+(.*)/))) { end(); out.append(inline(m[2], el("h" + Math.min(3, m[1].length)))); }
+      const out = el("article"), L = t.replace(/\r/g, "").split("\n"); let lists = [], para = null, quote = null;
+      const end = () => { lists = []; para = quote = null; };
+      for (let i = 0; i < L.length; i++) {
+        const l = L[i]; let m;
+        if (!l.trim()) { para = quote = null; continue; }                       // a blank line doesn't end a list; other text does
+        if (/^\s*```/.test(l)) { end(); const c = []; while (++i < L.length && !/^\s*```/.test(L[i])) c.push(L[i]); out.append(el("pre", { textContent: c.join("\n") })); }
+        else if (l.includes("|") && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(L[i + 1] || "") && L[i + 1].includes("|")) {
+          end(); const row = (s, tag) => el("tr", {}, ...cells(s).map(c => inline(c, el(tag)))), b = el("tbody"), h = row(l, "th");
+          for (i++; L[i + 1] && L[i + 1].includes("|") && L[i + 1].trim(); i++) b.append(row(L[i + 1], "td"));
+          out.append(el("div", { className: "tablewrap" }, el("table", {}, el("thead", {}, h), b)));
+        }
+        else if ((m = l.match(/^(#{1,6})\s+(.*)/))) { end(); out.append(inline(m[2], el("h" + Math.min(4, m[1].length)))); }
         else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { end(); out.append(el("hr")); }
-        else if ((m = l.match(/^\s*(?:([-*+])|\d+[.)])\s+(.*)/))) { const tag = m[1] ? "UL" : "OL"; para = null; if (!list || list.tagName !== tag) out.append(list = el(tag)); list.append(inline(m[2], el("li"))); }
-        else if ((m = l.match(/^>\s?(.*)/))) { end(); out.append(inline(m[1], el("blockquote"))); }
-        else { list = null; if (para) para.append("\n"); else out.append(para = el("p", { className: "pre" })); inline(l, para); }
+        else if ((m = l.match(/^(\s*)(?:([-*+])|(\d+)[.)])\s+(?:\[([ xX])\]\s+)?(.*)/))) {
+          const d = m[1].length, tag = m[2] ? "UL" : "OL"; para = quote = null;
+          while (lists.length && lists.at(-1).d > d) lists.pop();
+          let top = lists.at(-1);
+          if (!top || top.d < d || top.e.tagName !== tag) {
+            if (top && top.d === d) lists.pop();
+            const e = el(tag); if (m[3]) e.start = +m[3]; const host = lists.at(-1);
+            (host ? host.e.lastChild : out).append(e); lists.push(top = { d, e });
+          }
+          const li = el("li"); if (m[4]) { li.className = "check"; li.append(m[4] === " " ? "☐ " : "☑ "); } top.e.append(inline(m[5], li));
+        }
+        else if ((m = l.match(/^>\s?(.*)/))) { lists = []; para = null; if (quote) quote.append("\n"); else out.append(quote = el("blockquote", { className: "pre" })); inline(m[1], quote); }
+        else if (lists.length && /^\s/.test(l)) lists.at(-1).e.lastChild.append(" ", inline(l.trim(), el("span")));
+        else { lists = []; quote = null; if (para) para.append("\n"); else out.append(para = el("p", { className: "pre" })); inline(l, para); }
       }
       return out;
     }
@@ -224,8 +276,8 @@
     async function read(x) {
       if (busy) return; busy = true; say(`Opening ${x.name}…`);
       try {
-        const buf = await api(`/contents/${enc(`${FOLDER}/files/${x.file}`)}`, { raw: true }), ext = x.file.split(".").pop().toLowerCase(), type = TYPES[ext] || "application/octet-stream";
-        const url = URL.createObjectURL(new Blob([buf], { type })); urls.push(url); openFile = { url, name: x.file };
+        const file = (x.note || x.file).split("/").pop(), buf = await api("/contents/" + enc(x.note || `${FOLDER}/files/${x.file}`), { raw: true, repo: x.note ? NOTES : REPO }), ext = file.split(".").pop().toLowerCase(), type = TYPES[ext] || "application/octet-stream";
+        const url = URL.createObjectURL(new Blob([buf], { type })); urls.push(url); openFile = { url, name: file };
         let body;
         if (ext === "md") body = markdown(new TextDecoder().decode(buf));
         else if (ext === "txt") body = el("article", {}, el("p", { className: "pre", textContent: new TextDecoder().decode(buf) }));
@@ -234,7 +286,7 @@
         else if (ext === "pdf" && navigator.pdfViewerEnabled) body = el("iframe", { title: x.name, src: url });
         else body = el("p", { className: "lede", textContent: "This kind of file can't be shown here. Download it to open it." });
         $("doc").replaceChildren(body); say(""); show("reader"); history.pushState({ doc: 1 }, ""); scrollTo(0, 0);
-      } catch (e) { say(e.status === 404 ? "That document isn't in the repo anymore." : e.message, true); }
+      } catch (e) { say(e.status === 404 ? (x.note && !await canSeeNotes().catch(() => true) ? NO_NOTES : "That document isn't there anymore. It may have been moved or renamed.") : e.message, true); }
       finally { busy = false; }
     }
     $("back").onclick = () => history.back();
