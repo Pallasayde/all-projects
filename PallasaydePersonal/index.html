@@ -19,6 +19,10 @@
     button.link { background: none; border: 0; padding: .3rem .4rem; color: var(--link); }
     button.link:hover { text-decoration: underline; }
     button:focus-visible, input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+    .filebtn { position: relative; display: inline-flex; align-items: center; margin: 0; color: inherit; background: var(--panel); border: 2px solid #000; padding: .3rem 1rem; min-height: 44px; overflow: hidden; }
+    .filebtn:hover { background: #86a19e; }
+    .filebtn:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
+    .filebtn input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; font-size: 1rem; }
     input { width: 100%; background: #dfe6e5; border: 1px solid #000; padding: .4rem .6rem; min-height: 44px; }
     label { display: block; margin-top: .6rem; color: var(--soft); }
     li.edit { padding: 1rem 0; }
@@ -53,7 +57,6 @@
     <section id="home" hidden>
       <ul id="list"></ul>
       <div class="row" id="tools"></div>
-      <input id="pick" type="file" hidden>
     </section>
 
     <section id="reader" hidden>
@@ -146,21 +149,23 @@
         x.file ? el("p", { className: "file", textContent: "Document: " + (x.upload ? x.upload.name : x.file) }) : field(x, "link", "Address"),
         el("div", { className: "row" },
           Object.assign(btn("Move up", () => move(i, -1)), { disabled: !i }), Object.assign(btn("Move down", () => move(i, 1)), { disabled: i === draft.length - 1 }),
-          x.file ? btn("Replace document", () => pick(x)) : "", btn("Remove", () => { draft.splice(i, 1); draw(); })))));
+          x.file ? fileBtn("Replace document", x) : "", btn("Remove", () => { draft.splice(i, 1); draw(); })))));
       $("tools").replaceChildren(
         btn("Add a link", () => { draft.push({ name: "", what: "", link: "" }); draw(); $("list").lastChild.querySelector("input").focus(); }),
-        btn("Add a document", () => pick(null)), btn("Save", save), btn("Cancel", () => { draft = null; say(""); draw(); }, "link"));
+        fileBtn("Add a document", null), btn("Save", save), btn("Cancel", () => { draft = null; say(""); draw(); }, "link"));
     }
-    function pick(target) {
-      const p = $("pick"); p.value = "";
+    // A real file control laid over the button, so the tap goes straight to it (some browsers ignore a file picker opened by a script).
+    function fileBtn(text, target) {
+      const p = el("input", { type: "file" }); p.setAttribute("aria-label", text);
       p.onchange = () => {
         const f = p.files[0]; if (!f) return;
-        if (f.size > 20e6) return say("That file is over 20 MB, which is too big to keep here.", true);
+        if (f.size > 20e6) { p.value = ""; return say("That file is over 20 MB, which is too big to keep here.", true); }
         if (target) { target.upload = f; if (target.file.split(".").pop() !== clean(f.name).split(".").pop()) target.file = free(f.name); }
         else draft.push({ name: f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "), what: "", file: free(f.name), upload: f });
-        say(""); draw();
+        draw(); say(`${f.name} is ready. Tap Save to keep it.`);
+        if (!target) $("list").lastChild.scrollIntoView({ block: "center" });
       };
-      p.click();
+      return el("label", { className: "filebtn" }, text, p);
     }
     const clean = n => n.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^[.-]+/, "") || "document";
     function free(n) {                                     // a file name nothing else in the list uses
