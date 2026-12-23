@@ -300,7 +300,7 @@
     const PDFJS = new URL("../site/pdfjs/", location.href).href;
     async function pdfView(buf, name, url) {
       try {
-        if (!pdfjs) { pdfjs = await import(PDFJS + "pdf.min.mjs"); pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs"; }
+        if (!pdfjs) { pdfjs = await import(PDFJS + "pdf.min.js"); pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; }
         const doc = await pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)), standardFontDataUrl: PDFJS + "standard_fonts/",
           cMapUrl: PDFJS + "cmaps/", cMapPacked: true, wasmUrl: PDFJS + "wasm/" }).promise;
         closePdf(); pdfDoc = doc;
@@ -327,7 +327,8 @@
         return box;
       } catch (e) {
         if (navigator.pdfViewerEnabled) return el("iframe", { title: name, src: url });
-        return el("p", { className: "lede", textContent: "This PDF couldn't be shown here. Download it to open it." });
+        return el("div", {}, el("p", { className: "lede", textContent: "This PDF couldn't be shown here. Download it to open it." }),
+          el("p", { className: "count", style: "text-align:left;margin:0", textContent: "Details: " + (e && e.message || e) }));   // says what went wrong, for fixing it
       }
     }
     function closePdf() { if (pdfStop) pdfStop(); pdfStop = null; if (pdfDoc) pdfDoc.destroy(); pdfDoc = null; }
