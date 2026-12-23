@@ -1,7 +1,5 @@
 # all-projects
 
-Websites served with GitHub Pages.
+The website at [apmoza.com](https://apmoza.com/). `index.html` is the homepage (its style, font and icon are in `site/`). Each project has its own folder with an `index.html`.
 
-- [2D Tool](https://pallasayde.github.io/all-projects/2D-Tool/): make and play top-down 2D RPGs in the browser. Each visitor's project is kept in their own browser and can be saved as a Zip.
-
-The files in `2D-Tool/` are built. They hold the tool only, no game data.
+`2D-Tool/` is built from source kept elsewhere, so changes made to it here will be overwritten. It holds no game data.

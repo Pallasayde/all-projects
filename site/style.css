@@ -1,0 +1,64 @@
+@font-face {
+  font-family: "IM Fell DW Pica";
+  src: url("im-fell-dw-pica.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --page: #afbcba;
+  --panel: #95afac;
+  --ink: #1a1a1a;
+  --soft: #37403f;
+  --link: #003f80;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: "IM Fell DW Pica", Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  background: var(--page);
+  color: var(--ink);
+  max-width: 800px;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 6vw, 4rem) 1.25rem 2rem;
+}
+
+header {
+  border: 2px solid #000;
+  background: var(--panel);
+  text-align: center;
+  padding: 1.75rem 1rem 1.5rem;
+}
+
+h1, h2 { font-weight: 400; margin: 0; }
+h1 { font-size: clamp(2.5rem, 9vw, 3.5rem); line-height: 1; }
+header p { margin: .75rem 0 0; }
+
+section { margin-top: 2.75rem; }
+h2 { font-size: 1.25rem; color: var(--soft); padding-bottom: .5rem; border-bottom: 2px solid #000; }
+
+ul { list-style: none; margin: 0; padding: 0; }
+li { border-bottom: 1px solid #0006; }
+
+li a {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  column-gap: 1.5rem;
+  align-items: baseline;
+  padding: .8rem 0;
+  text-decoration: none;
+  color: inherit;
+}
+.name { font-size: 1.625rem; line-height: 1.2; color: var(--link); }
+
+li a:hover .name { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
+
+footer { text-align: center; color: var(--soft); font-size: 1rem; margin-top: 3.5rem; }
+footer a { color: var(--link); }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+@media (max-width: 600px) {
+  li a { grid-template-columns: 1fr; row-gap: .15rem; padding: .85rem 0; }
+}

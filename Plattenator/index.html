@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image → STL Heightmap</title>
+<style>
+  :root{
+    --bg:#f4f4f2; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6b66; --line:#d9d9d4; --accent:#2f6fed;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#18181a; --panel:#232326; --ink:#ececea; --muted:#9a9a95; --line:#3a3a3f; --accent:#6c9bff; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{margin:0;font-size:17px;font-weight:600}
+  header p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+  main{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  @media (max-width:820px){ main{grid-template-columns:1fr} }
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  fieldset{border:0;padding:0;margin:0 0 14px}
+  legend{font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:0;margin-bottom:6px}
+  .row{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .row label{flex:1}
+  .row input[type=number]{width:84px}
+  .row input[type=range]{flex:1.4;min-width:0}
+  input[type=number],select{padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+  button{font:inherit;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;width:100%;padding:10px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted);margin-bottom:12px}
+  .drop.over{border-color:var(--accent);color:var(--ink)}
+  .checks label{display:inline-flex;align-items:center;gap:5px;margin-right:12px}
+  #stage{display:flex;flex-direction:column;gap:10px;min-width:0}
+  #previewWrap{background:repeating-conic-gradient(#8883 0 25%, transparent 0 50%) 0 0/16px 16px;border-radius:8px;padding:10px;display:flex;justify-content:center;align-items:center;min-height:260px;overflow:auto}
+  #preview{max-width:100%;max-height:72vh;image-rendering:pixelated;box-shadow:0 0 0 1px var(--line)}
+  #info{color:var(--muted);font-size:12.5px;white-space:pre-line}
+  #msg{font-size:12.5px;color:#b3541e;min-height:1em}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center;flex-wrap:wrap}
+  .sw{display:inline-block;width:12px;height:12px;border:1px solid var(--muted);vertical-align:-2px;margin-right:4px}
+  small{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Image → STL heightmap</h1>
+  <p>Runs entirely in your browser. Nothing is uploaded; no network needed.</p>
+</header>
+
+<main>
+<aside class="panel">
+  <div class="drop" id="drop">
+    Drop an image or PDF here<br>
+    <button id="pick" type="button" style="margin-top:8px">Choose file…</button>
+    <input id="file" type="file" accept="image/*,.pdf,application/pdf" hidden>
+  </div>
+  <div class="row" id="pdfRow" hidden>
+    <label for="pdfSel">PDF image</label>
+    <select id="pdfSel" style="flex:1.6"></select>
+  </div>
+
+  <fieldset>
+    <legend>Black / white</legend>
+    <div class="row"><label for="thr">Darkness threshold</label>
+      <input id="thr" type="range" min="0" max="255" value="128">
+      <input id="thrN" type="number" min="0" max="255" value="128"></div>
+    <div class="row"><small>Pixels darker than this become black.</small>
+      <button id="otsu" type="button">Auto</button></div>
+    <div class="row"><label for="blur">Smoothing (px)</label>
+      <input id="blur" type="range" min="0" max="10" value="0">
+      <input id="blurN" type="number" min="0" max="10" value="0"></div>
+    <div class="row"><label for="med">Despeckle passes</label>
+      <input id="med" type="range" min="0" max="5" value="0">
+      <input id="medN" type="number" min="0" max="5" value="0"></div>
+    <div class="checks">
+      <label><input type="checkbox" id="inv"> Invert</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Heights (mm)</legend>
+    <div class="row"><label for="zw">White areas Z</label><input id="zw" type="number" min="0.01" step="0.1" value="1"></div>
+    <div class="row"><label for="zb">Black areas Z</label><input id="zb" type="number" min="0.01" step="0.1" value="3"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Size &amp; resolution</legend>
+    <div class="row"><label for="size">Image longest side (mm)</label><input id="size" type="number" min="1" step="1" value="100"></div>
+    <div class="row"><label for="res">Max resolution (px)</label><input id="res" type="number" min="20" max="1200" step="10" value="300"></div>
+    <small>Higher resolution = finer detail but a larger file. Cell size is shown below the preview.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Border / frame</legend>
+    <div class="row"><label for="fw">Frame width (mm)</label><input id="fw" type="number" min="0" step="0.5" value="3"></div>
+    <div class="row"><label for="fz">Frame Z (mm)</label><input id="fz" type="number" min="0.01" step="0.1" value="4"></div>
+    <small>The frame is added around the image area. Set width to 0 for no frame.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Orientation</legend>
+    <div class="row"><label for="rot">Rotate</label>
+      <select id="rot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
+    <div class="checks">
+      <label><input type="checkbox" id="fx"> Mirror X</label>
+      <label><input type="checkbox" id="fy"> Mirror Y</label>
+    </div>
+  </fieldset>
+
+  <div class="row"><label for="name">File name</label><input id="name" type="text" value="heightmap" style="flex:1.4;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit"></div>
+  <button id="export" class="primary" type="button" disabled>Export STL</button>
+</aside>
+
+<section id="stage">
+  <div class="panel">
+    <div id="previewWrap"><canvas id="preview" width="1" height="1"></canvas></div>
+    <div class="legend" style="margin-top:8px">
+      <span><span class="sw" style="background:#fff"></span>white → white Z</span>
+      <span><span class="sw" style="background:#000"></span>black → black Z</span>
+      <span><span class="sw" style="background:#3b82f6"></span>frame</span>
+    </div>
+  </div>
+  <div class="panel"><div id="info">Load an image or PDF to begin.</div><div id="msg"></div></div>
+</section>
+</main>
+
+<script>
+"use strict";
+//#PURE-START
+/* ---------- Mesh generation (pure functions) ---------- */
+// hz: Float32Array of heights, row-major, row 0 = top of image (max Y). Gw x Gh cells, each `cell` mm square.
+function buildMesh(hz, Gw, Gh, cell){
+  let buf = new Float32Array(1 << 20), n = 0; // 9 floats per triangle
+  function ensure(){ if ((n + 1) * 9 > buf.length){ const nb = new Float32Array(buf.length * 2); nb.set(buf); buf = nb; } }
+  function tri(a, b, c){
+    ensure(); const o = n * 9;
+    buf[o]=a[0];buf[o+1]=a[1];buf[o+2]=a[2];
+    buf[o+3]=b[0];buf[o+4]=b[1];buf[o+5]=b[2];
+    buf[o+6]=c[0];buf[o+7]=c[1];buf[o+8]=c[2];
+    n++;
+  }
+  // quad p0..p3 (a planar loop); orient so the normal faces (nx,ny,nz)
+  function quad(p0, p1, p2, p3, nx, ny, nz){
+    const ux=p1[0]-p0[0], uy=p1[1]-p0[1], uz=p1[2]-p0[2];
+    const vx=p2[0]-p0[0], vy=p2[1]-p0[1], vz=p2[2]-p0[2];
+    const cx=uy*vz-uz*vy, cy=uz*vx-ux*vz, cz=ux*vy-uy*vx;
+    if (cx*nx + cy*ny + cz*nz < 0){ const t=p1; p1=p3; p3=t; }
+    tri(p0, p1, p2); tri(p0, p2, p3);
+  }
+  const Y = r => (Gh - r) * cell;           // y coordinate of the line above row r
+  function wallH(y, xa, xb, za, zb, ny){ quad([xa,y,za],[xb,y,za],[xb,y,zb],[xa,y,zb], 0, ny, 0); }
+  function wallV(x, ya, yb, za, zb, nx){ quad([x,ya,za],[x,yb,za],[x,yb,zb],[x,ya,zb], nx, 0, 0); }
+
+  // Top faces: greedy rectangles of equal height
+  const seen = new Uint8Array(Gw * Gh);
+  for (let r = 0; r < Gh; r++){
+    for (let c = 0; c < Gw; c++){
+      const i = r * Gw + c; if (seen[i]) continue;
+      const h = hz[i];
+      let c1 = c + 1;
+      while (c1 < Gw && !seen[r*Gw + c1] && hz[r*Gw + c1] === h) c1++;
+      let r1 = r + 1;
+      outer: while (r1 < Gh){
+        for (let k = c; k < c1; k++){ const j = r1*Gw + k; if (seen[j] || hz[j] !== h) break outer; }
+        r1++;
+      }
+      for (let rr = r; rr < r1; rr++) for (let k = c; k < c1; k++) seen[rr*Gw + k] = 1;
+      quad([c*cell, Y(r1), h],[c1*cell, Y(r1), h],[c1*cell, Y(r), h],[c*cell, Y(r), h], 0, 0, 1);
+    }
+  }
+  // Bottom
+  quad([0,0,0],[Gw*cell,0,0],[Gw*cell,Gh*cell,0],[0,Gh*cell,0], 0, 0, -1);
+
+  // Inner walls between rows (horizontal edges)
+  for (let r = 1; r < Gh; r++){
+    const y = Y(r);
+    let c = 0;
+    while (c < Gw){
+      const a = hz[(r-1)*Gw + c], b = hz[r*Gw + c];
+      if (a === b){ c++; continue; }
+      let c1 = c + 1;
+      while (c1 < Gw && hz[(r-1)*Gw + c1] === a && hz[r*Gw + c1] === b) c1++;
+      // a = north cell, b = south cell; wall faces toward the lower one
+      wallH(y, c*cell, c1*cell, Math.min(a,b), Math.max(a,b), a > b ? -1 : 1);
+      c = c1;
+    }
+  }
+  // Inner walls between columns (vertical edges)
+  for (let c = 1; c < Gw; c++){
+    const x = c * cell;
+    let r = 0;
+    while (r < Gh){
+      const a = hz[r*Gw + c - 1], b = hz[r*Gw + c];
+      if (a === b){ r++; continue; }
+      let r1 = r + 1;
+      while (r1 < Gh && hz[r1*Gw + c - 1] === a && hz[r1*Gw + c] === b) r1++;
+      // a = west cell, b = east cell
+      wallV(x, Y(r1), Y(r), Math.min(a,b), Math.max(a,b), a > b ? 1 : -1);
+      r = r1;
+    }
+  }
+  // Perimeter walls (z = 0 .. h)
+  for (let c = 0; c < Gw;){            // north edge
+    const h = hz[c]; let c1 = c + 1;
+    while (c1 < Gw && hz[c1] === h) c1++;
+    wallH(Gh*cell, c*cell, c1*cell, 0, h, 1); c = c1;
+  }
+  for (let c = 0; c < Gw;){            // south edge
+    const h = hz[(Gh-1)*Gw + c]; let c1 = c + 1;
+    while (c1 < Gw && hz[(Gh-1)*Gw + c1] === h) c1++;
+    wallH(0, c*cell, c1*cell, 0, h, -1); c = c1;
+  }
+  for (let r = 0; r < Gh;){            // west edge
+    const h = hz[r*Gw]; let r1 = r + 1;
+    while (r1 < Gh && hz[r1*Gw] === h) r1++;
+    wallV(0, Y(r1), Y(r), 0, h, -1); r = r1;
+  }
+  for (let r = 0; r < Gh;){            // east edge
+    const h = hz[r*Gw + Gw - 1]; let r1 = r + 1;
+    while (r1 < Gh && hz[r1*Gw + Gw - 1] === h) r1++;
+    wallV(Gw*cell, Y(r1), Y(r), 0, h, 1); r = r1;
+  }
+  return { tris: buf, count: n };
+}
+
+function trisToBinaryStl(mesh){
+  const n = mesh.count, t = mesh.tris;
+  const out = new ArrayBuffer(84 + n * 50);
+  const dv = new DataView(out);
+  const head = "Binary STL from image2stl";
+  for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+  dv.setUint32(80, n, true);
+  let o = 84;
+  for (let i = 0; i < n; i++){
+    const b = i * 9;
+    const ux=t[b+3]-t[b], uy=t[b+4]-t[b+1], uz=t[b+5]-t[b+2];
+    const vx=t[b+6]-t[b], vy=t[b+7]-t[b+1], vz=t[b+8]-t[b+2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx/=l; ny/=l; nz/=l;
+    dv.setFloat32(o, nx, true); dv.setFloat32(o+4, ny, true); dv.setFloat32(o+8, nz, true);
+    for (let k = 0; k < 9; k++) dv.setFloat32(o + 12 + k*4, t[b+k], true);
+    dv.setUint16(o + 48, 0, true);
+    o += 50;
+  }
+  return out;
+}
+//#PURE-END
+
+/* ---------- App ---------- */
+const $ = id => document.getElementById(id);
+const el = {
+  drop:$("drop"), file:$("file"), pick:$("pick"), pdfRow:$("pdfRow"), pdfSel:$("pdfSel"),
+  thr:$("thr"), thrN:$("thrN"), blur:$("blur"), blurN:$("blurN"), med:$("med"), medN:$("medN"),
+  inv:$("inv"), zw:$("zw"), zb:$("zb"), size:$("size"), res:$("res"), fw:$("fw"), fz:$("fz"),
+  rot:$("rot"), fx:$("fx"), fy:$("fy"), name:$("name"), exp:$("export"), otsu:$("otsu"),
+  preview:$("preview"), info:$("info"), msg:$("msg")
+};
+let src = null, srcId = 0;           // source drawable (canvas / ImageBitmap / img) with .width/.height
+let pdfImages = [];                  // candidate images found in a PDF
+let luma = null, lumaDims = null, lumaKey = "";
+let model = null;                    // {hz,Gw,Gh,cell,...} current model for export
+
+function setMsg(t){ el.msg.textContent = t || ""; }
+function num(input, def, min, max){
+  let v = parseFloat(input.value);
+  if (!isFinite(v)) v = def;
+  if (min !== undefined) v = Math.max(min, v);
+  if (max !== undefined) v = Math.min(max, v);
+  return v;
+}
+
+/* ----- file loading ----- */
+async function handleFile(f){
+  if (!f) return;
+  setMsg(""); pdfImages = []; el.pdfRow.hidden = true;
+  try{
+    const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+    if (isPdf){
+      const buf = await f.arrayBuffer();
+      pdfImages = scanPdf(buf);
+      if (!pdfImages.length){
+        throw new Error("No embedded raster images found in this PDF (it may be vector/text only). This offline app can't render vector PDF pages — export the page as a PNG/JPG and load that instead.");
+      }
+      pdfImages.sort((a,b)=> b.w*b.h - a.w*a.h);
+      el.pdfSel.innerHTML = "";
+      pdfImages.forEach((im,i)=>{
+        const o = document.createElement("option");
+        o.value = i; o.textContent = `Image ${i+1}: ${im.w}×${im.h} (${im.filters.join("+")||"raw"})`;
+        el.pdfSel.appendChild(o);
+      });
+      el.pdfRow.hidden = pdfImages.length < 2;
+      el.pdfSel.value = 0;
+      await useAndDecodePdfImage(0);
+    } else {
+      const bmp = await loadBitmap(f);
+      setSource(bmp);
+    }
+    el.name.value = f.name.replace(/\.[^.]+$/, "") || "heightmap";
+  }catch(err){
+    setMsg(err.message || String(err));
+  }
+}
+async function loadBitmap(blob){
+  if (window.createImageBitmap){
+    try{ return await createImageBitmap(blob); }catch(e){}
+  }
+  return await new Promise((res, rej)=>{
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = ()=>{ res(img); };
+    img.onerror = ()=> rej(new Error("Could not decode that image."));
+    img.src = url;
+  });
+}
+function setSource(s){
+  src = { drawable: s, width: s.naturalWidth || s.width, height: s.naturalHeight || s.height };
+  srcId++; update();
+}
+async function useAndDecodePdfImage(i){
+  try{
+    const c = await decodePdfImage(pdfImages[i]);
+    setSource(c); setMsg("");
+  }catch(err){ setMsg("Can't decode that PDF image: " + (err.message||err)); }
+}
+el.pdfSel.addEventListener("change", ()=> useAndDecodePdfImage(+el.pdfSel.value));
+
+/* ----- minimal PDF image extractor (embedded raster images only) ----- */
+function scanPdf(buf){
+  const u8 = new Uint8Array(buf);
+  const parts = [];
+  for (let i = 0; i < u8.length; i += 0x8000) parts.push(String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)));
+  const s = parts.join("");
+  const re = />>\s*stream\r?\n/g;
+  const found = [];
+  let m;
+  while ((m = re.exec(s))){
+    const start = m.index + m[0].length;
+    const objStart = s.lastIndexOf("obj", m.index);
+    const dict = s.slice(objStart < 0 ? 0 : objStart, m.index + 2);
+    let end = s.indexOf("endstream", start);
+    if (end < 0) break;
+    re.lastIndex = end;
+    if (!/\/Subtype\s*\/Image/.test(dict)) continue;
+    let e = end;
+    if (s.charCodeAt(e-1) === 10) e--;
+    if (s.charCodeAt(e-1) === 13) e--;
+    const w = +((/\/Width\s+(\d+)/.exec(dict)||[])[1]||0), h = +((/\/Height\s+(\d+)/.exec(dict)||[])[1]||0);
+    if (!w || !h) continue;
+    const fm = /\/Filter\s*(\[[^\]]*\]|\/\w+)/.exec(dict);
+    const filters = fm ? [...fm[1].matchAll(/\/(\w+)/g)].map(x=>x[1]) : [];
+    const isMask = /\/ImageMask\s+true/.test(dict);
+    const bpcM = /\/BitsPerComponent\s+(\d+)/.exec(dict);
+    const bpc = isMask ? 1 : (bpcM ? +bpcM[1] : 8);
+    const pi = dict.indexOf("/DecodeParms");
+    const parms = pi >= 0 ? dict.slice(pi) : "";
+    const g = (rx, d) => { const x = rx.exec(parms); return x ? +x[1] : d; };
+    const data = u8.subarray(start, e);
+    found.push({
+      w, h, filters, bpc, data,
+      indexed: /\/Indexed/.test(dict),
+      invert: /\/Decode\s*\[\s*1\s+0\s*\]/.test(dict),
+      predictor: g(/\/Predictor\s+(\d+)/, 1), pColors: g(/\/Colors\s+(\d+)/, 1),
+      pColumns: g(/\/Columns\s+(\d+)/, 1), pBpc: g(/\/BitsPerComponent\s+(\d+)/, 8)
+    });
+  }
+  return found;
+}
+async function inflate(bytes){
+  if (typeof DecompressionStream === "undefined") throw new Error("This browser lacks DecompressionStream (needed for compressed PDF images).");
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function unPng(d, colors, bpc, columns){
+  const rowBytes = Math.ceil(colors * bpc * columns / 8), bpp = Math.max(1, Math.ceil(colors * bpc / 8));
+  const rows = Math.floor(d.length / (rowBytes + 1));
+  const out = new Uint8Array(rows * rowBytes);
+  for (let r = 0; r < rows; r++){
+    const ft = d[r*(rowBytes+1)], si = r*(rowBytes+1) + 1, oi = r*rowBytes, pi = oi - rowBytes;
+    for (let i = 0; i < rowBytes; i++){
+      const x = d[si+i];
+      const a = i >= bpp ? out[oi+i-bpp] : 0;
+      const b = r > 0 ? out[pi+i] : 0;
+      const c = (r > 0 && i >= bpp) ? out[pi+i-bpp] : 0;
+      let v;
+      switch (ft){
+        case 0: v = x; break;
+        case 1: v = x + a; break;
+        case 2: v = x + b; break;
+        case 3: v = x + ((a + b) >> 1); break;
+        case 4: {
+          const p = a + b - c, pa = Math.abs(p-a), pb = Math.abs(p-b), pc = Math.abs(p-c);
+          v = x + (pa <= pb && pa <= pc ? a : (pb <= pc ? b : c)); break;
+        }
+        default: v = x;
+      }
+      out[oi+i] = v & 255;
+    }
+  }
+  return out;
+}
+async function decodePdfImage(im){
+  let bytes = im.data;
+  const f = im.filters.slice();
+  let jpeg = false;
+  while (f.length){
+    const name = f.shift();
+    if (name === "FlateDecode" || name === "Fl"){
+      bytes = await inflate(bytes);
+      if (im.predictor >= 10) bytes = unPng(bytes, im.pColors, im.pBpc, im.pColumns);
+      else if (im.predictor === 2) throw new Error("TIFF predictor not supported.");
+    } else if (name === "DCTDecode" || name === "DCT"){
+      jpeg = true;
+    } else {
+      throw new Error("Unsupported PDF image encoding: " + name);
+    }
+  }
+  if (jpeg){
+    const bmp = await createImageBitmap(new Blob([bytes], {type:"image/jpeg"}));
+    return bmp;
+  }
+  if (im.indexed) throw new Error("Indexed-color PDF images aren't supported.");
+  const { w, h, bpc } = im;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d"), id = ctx.createImageData(w, h), px = id.data;
+  let comps;
+  if (bpc === 8) comps = Math.round(bytes.length / (w*h)); else comps = 1;
+  if (bpc === 16) throw new Error("16-bit PDF images aren't supported.");
+  if (bpc === 8 && ![1,3,4].includes(comps)) throw new Error("Unrecognized PDF pixel layout.");
+  if (comps === 1){
+    const rowBytes = Math.ceil(w * bpc / 8), maxv = (1 << bpc) - 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+      let v;
+      if (bpc === 8) v = bytes[y*rowBytes + x];
+      else {
+        const bit = x * bpc, byte = bytes[y*rowBytes + (bit >> 3)];
+        v = (byte >> (8 - bpc - (bit & 7))) & maxv;
+      }
+      v = Math.round(v * 255 / maxv);
+      if (im.invert) v = 255 - v;
+      const o = (y*w + x) * 4; px[o]=px[o+1]=px[o+2]=v; px[o+3]=255;
+    }
+  } else {
+    for (let i = 0, p = 0; i < w*h; i++, p += comps){
+      let r, g, b;
+      if (comps === 3){ r=bytes[p]; g=bytes[p+1]; b=bytes[p+2]; }
+      else { const k = 1 - bytes[p+3]/255; r = 255*(1-bytes[p]/255)*k; g = 255*(1-bytes[p+1]/255)*k; b = 255*(1-bytes[p+2]/255)*k; }
+      const o = i*4; px[o]=r; px[o+1]=g; px[o+2]=b; px[o+3]=255;
+    }
+  }
+  ctx.putImageData(id, 0, 0);
+  return c;
+}
+
+/* ----- processing pipeline ----- */
+function computeLuma(){
+  const maxRes = num(el.res, 300, 20, 1200), rot = +el.rot.value;
+  const fx = el.fx.checked, fy = el.fy.checked, blur = Math.round(num(el.blur, 0, 0, 10));
+  const key = [srcId, maxRes, rot, fx, fy, blur].join("|");
+  if (key === lumaKey && luma) return;
+  const s = Math.min(1, maxRes / Math.max(src.width, src.height));
+  const w = Math.max(1, Math.round(src.width * s)), h = Math.max(1, Math.round(src.height * s));
+  const swap = rot === 90 || rot === 270;
+  const cw = swap ? h : w, ch = swap ? w : h;
+  const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cw, ch);   // transparent → white
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.translate(cw/2, ch/2); ctx.scale(fx ? -1 : 1, fy ? -1 : 1); ctx.rotate(rot * Math.PI / 180);
+  ctx.drawImage(src.drawable, -w/2, -h/2, w, h);
+  const d = ctx.getImageData(0, 0, cw, ch).data;
+  let L = new Float32Array(cw * ch);
+  for (let i = 0; i < L.length; i++) L[i] = 0.299*d[i*4] + 0.587*d[i*4+1] + 0.114*d[i*4+2];
+  if (blur > 0) L = boxBlur(L, cw, ch, blur);
+  luma = L; lumaDims = { w: cw, h: ch }; lumaKey = key;
+}
+function boxBlur(L, w, h, r){
+  const T = new Float32Array(L.length), O = new Float32Array(L.length), n = 2*r + 1;
+  for (let y = 0; y < h; y++){
+    let acc = 0;
+    for (let k = -r; k <= r; k++) acc += L[y*w + Math.min(w-1, Math.max(0, k))];
+    for (let x = 0; x < w; x++){
+      T[y*w + x] = acc / n;
+      acc += L[y*w + Math.min(w-1, x + r + 1)] - L[y*w + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++){
+    let acc = 0;
+    for (let k = -r; k <= r; k++) acc += T[Math.min(h-1, Math.max(0, k))*w + x];
+    for (let y = 0; y < h; y++){
+      O[y*w + x] = acc / n;
+      acc += T[Math.min(h-1, y + r + 1)*w + x] - T[Math.max(0, y - r)*w + x];
+    }
+  }
+  return O;
+}
+function otsu(L){
+  const hist = new Float64Array(256);
+  for (let i = 0; i < L.length; i++) hist[Math.min(255, Math.max(0, Math.round(L[i])))]++;
+  const total = L.length; let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sB = 0, wB = 0, best = 0, thr = 128;
+  for (let t = 0; t < 256; t++){
+    wB += hist[t]; if (!wB) continue;
+    const wF = total - wB; if (!wF) break;
+    sB += t * hist[t];
+    const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF);
+    if (v > best){ best = v; thr = t; }
+  }
+  return thr + 1;
+}
+function median(bin, w, h){
+  const out = new Uint8Array(bin.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    let s = 0;
+    for (let dy = -1; dy <= 1; dy++){
+      const yy = Math.min(h-1, Math.max(0, y+dy));
+      for (let dx = -1; dx <= 1; dx++) s += bin[yy*w + Math.min(w-1, Math.max(0, x+dx))];
+    }
+    out[y*w + x] = s >= 5 ? 1 : 0;
+  }
+  return out;
+}
+
+let pending = false;
+function update(){ if (pending) return; pending = true; requestAnimationFrame(()=>{ pending = false; render(); }); }
+
+function render(){
+  if (!src){ return; }
+  computeLuma();
+  const { w, h } = lumaDims;
+  const thr = num(el.thr, 128, 0, 255), inv = el.inv.checked;
+  let bin = new Uint8Array(w * h);                       // 1 = black
+  for (let i = 0; i < bin.length; i++) bin[i] = (luma[i] < thr) !== inv ? 1 : 0;
+  for (let p = Math.round(num(el.med, 0, 0, 5)); p > 0; p--) bin = median(bin, w, h);
+
+  const zw = num(el.zw, 1, 0.01), zb = num(el.zb, 3, 0.01), zf = num(el.fz, 4, 0.01);
+  const longest = num(el.size, 100, 1);
+  const cell = longest / Math.max(w, h);
+  const fwMM = num(el.fw, 0, 0);
+  const fc = fwMM > 0 ? Math.max(1, Math.round(fwMM / cell)) : 0;
+  const Gw = w + 2*fc, Gh = h + 2*fc;
+  const hz = new Float32Array(Gw * Gh);
+  const cv = el.preview; cv.width = Gw; cv.height = Gh;
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(Gw, Gh), px = img.data;
+  for (let r = 0; r < Gh; r++) for (let c = 0; c < Gw; c++){
+    const i = r*Gw + c, o = i*4;
+    const inside = r >= fc && r < fc + h && c >= fc && c < fc + w;
+    if (inside){
+      const b = bin[(r-fc)*w + (c-fc)];
+      hz[i] = b ? zb : zw;
+      const v = b ? 0 : 255; px[o]=px[o+1]=px[o+2]=v;
+    } else { hz[i] = zf; px[o]=59; px[o+1]=130; px[o+2]=246; }
+    px[o+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const maxZ = Math.max(zw, zb, fc ? zf : 0);
+  model = { hz, Gw, Gh, cell };
+  el.exp.disabled = false;
+  el.info.textContent =
+    `Model: ${(Gw*cell).toFixed(2)} × ${(Gh*cell).toFixed(2)} × ${maxZ.toFixed(2)} mm\n` +
+    `Grid: ${Gw} × ${Gh} cells (image ${w} × ${h}, frame ${fc} cells = ${(fc*cell).toFixed(2)} mm)\n` +
+    `Cell size: ${cell.toFixed(3)} mm` + (cell < 0.15 ? "  — finer than most printers can resolve; consider lowering resolution" : "");
+}
+
+function exportStl(){
+  if (!model) return;
+  setMsg("Building mesh…");
+  setTimeout(()=>{
+    try{
+      const mesh = buildMesh(model.hz, model.Gw, model.Gh, model.cell);
+      const stl = trisToBinaryStl(mesh);
+      const blob = new Blob([stl], { type: "model/stl" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (el.name.value.trim() || "heightmap").replace(/[\\/:*?"<>|]+/g, "_") + ".stl";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=> URL.revokeObjectURL(a.href), 5000);
+      setMsg(`Exported ${mesh.count.toLocaleString()} triangles (${(stl.byteLength/1048576).toFixed(1)} MB).`);
+    }catch(err){ setMsg("Export failed: " + (err.message || err)); }
+  }, 20);
+}
+
+/* ----- wiring ----- */
+function link(range, number){
+  range.addEventListener("input", ()=>{ number.value = range.value; update(); });
+  number.addEventListener("input", ()=>{ range.value = number.value; update(); });
+}
+link(el.thr, el.thrN); link(el.blur, el.blurN); link(el.med, el.medN);
+[el.inv, el.zw, el.zb, el.size, el.res, el.fw, el.fz, el.rot, el.fx, el.fy].forEach(e=>{
+  e.addEventListener("input", update); e.addEventListener("change", update);
+});
+el.otsu.addEventListener("click", ()=>{
+  if (!src) return;
+  computeLuma();
+  const t = Math.min(255, otsu(luma));
+  el.thr.value = el.thrN.value = t; update();
+});
+el.exp.addEventListener("click", exportStl);
+el.pick.addEventListener("click", ()=> el.file.click());
+el.file.addEventListener("change", ()=>{ handleFile(el.file.files[0]); el.file.value = ""; });
+["dragenter","dragover"].forEach(ev=> document.addEventListener(ev, e=>{ e.preventDefault(); el.drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev=> document.addEventListener(ev, e=>{ e.preventDefault(); el.drop.classList.remove("over"); }));
+document.addEventListener("drop", e=>{ const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) handleFile(f); });
+document.addEventListener("paste", e=>{
+  const it = [...(e.clipboardData?.items || [])].find(i=>i.type.startsWith("image/"));
+  if (it) handleFile(it.getAsFile());
+});
+</script>
+</body>
+</html>

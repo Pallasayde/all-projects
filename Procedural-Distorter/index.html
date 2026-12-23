@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rectangular Image Transform Game</title>
+<style>
+  :root { color-scheme: dark; --bg:#11151b; --panel:#1b222c; --panel2:#242e3a; --ink:#edf2f7; --muted:#aab6c4; --accent:#78c5d8; --line:#3b4857; --good:#8ed6a8; --bad:#ffad9e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:22px; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; }
+  main { max-width:1100px; margin:auto; }
+  h1 { font-size:1.55rem; margin:0 0 5px; }
+  h2 { font-size:1.05rem; margin:0 0 12px; }
+  p { margin:6px 0 12px; color:var(--muted); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin:14px 0; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; }
+  label { color:var(--muted); display:inline-flex; align-items:center; gap:8px; }
+  input[type="number"] { width:82px; background:#0e1217; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:8px; font:inherit; }
+  input[type="file"] { max-width:100%; color:var(--muted); }
+  button { color:var(--ink); background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:9px 13px; font:inherit; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled { opacity:.42; cursor:not-allowed; }
+  button.primary { background:#245264; border-color:#397b90; }
+  button.inverse { background:#3b304c; border-color:#65517e; }
+  .small { font-size:.88rem; color:var(--muted); }
+  #status { min-height:1.5em; margin-top:10px; color:var(--accent); }
+  #status.error { color:var(--bad); }
+  #status.good { color:var(--good); }
+  .canvas-wrap { width:100%; overflow:auto; background:#090c10; border:1px solid var(--line); border-radius:9px; padding:8px; text-align:center; }
+  canvas { display:block; max-width:100%; height:auto; margin:auto; cursor:crosshair; touch-action:manipulation; }
+  .algo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+  .algo { border:1px solid var(--line); border-radius:9px; padding:12px; background:#171e27; }
+  .algo strong { display:block; margin-bottom:4px; }
+  .algo p { font-size:.88rem; min-height:3.8em; margin:4px 0 10px; }
+  .algo .row { gap:7px; }
+  .locked { color:var(--good); }
+  @media (max-width:600px) { body { padding:12px; } .panel { padding:12px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rectangular Image Transform Game</h1>
+  <p>Load an image, divide it into a congruent grid, select a complete rectangle of cells, and apply one of eight reversible transforms.</p>
+
+  <section class="panel">
+    <h2>1. Load an image and set the grid</h2>
+    <div class="row">
+      <label>Image <input id="file" type="file" accept="image/*"></label>
+      <label>Columns <input id="cols" type="number" min="1" max="100" value="4"></label>
+      <label>Rows <input id="rows" type="number" min="1" max="100" value="3"></label>
+      <span id="gridInfo" class="small">12 regions</span>
+    </div>
+    <p class="small">The grid always covers the entire image. Each cell has the same dimensions, apart from unavoidable fractional-pixel boundaries. Use the column and row counts to make cells as close to square as you like. At least 12 cells are required; the grid is locked after the first transform.</p>
+  </section>
+
+  <section class="panel">
+    <h2>2. Select a rectangular group of cells</h2>
+    <p>Tap cells on the image. A valid selection must be a completely filled rectangle: no gaps, holes, or disconnected cells. You can select a single cell, too.</p>
+    <div class="canvas-wrap"><canvas id="canvas"></canvas></div>
+    <div class="row" style="margin-top:12px">
+      <button id="clearSelection">Clear selection</button>
+      <span id="selectionInfo" class="small">No image loaded.</span>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Apply one transform to the selected rectangle</h2>
+    <p class="small">Each exact cell rectangle may be transformed only once. Its inverse is a separate operation—not an undo button. Overlapping rectangles are allowed, and an inverse applied to an overlap is not expected to cancel an earlier operation outside the exact same selection.</p>
+    <div class="algo-grid" id="algorithms">
+      <div class="algo">
+        <strong>A — Chaotic shuffle + affine colour cycle</strong>
+        <p>Uses a keyed, multi-round pixel permutation across the entire rectangle, then cycles and arithmetically remaps RGB channels.</p>
+        <div class="row"><button class="primary" data-op="A">Apply A</button><button class="inverse" data-op="Ai">Apply inverse-A</button></div>
+      </div>
+      <div class="algo">
+        <strong>B — Independent shuffle + channel mixing</strong>
+        <p>A different keyed pixel permutation, followed by reversible cross-channel XOR mixing. Neighbouring pixels are dispersed throughout the selection.</p>
+        <div class="row"><button class="primary" data-op="B">Apply B</button><button class="inverse" data-op="Bi">Apply inverse-B</button></div>
+      </div>
+      <div class="algo">
+        <strong>C — Scramble + channel permutation</strong>
+        <p>A third independent permutation, combined with a cyclic RGB reorder and distinct bit masks on each channel.</p>
+        <div class="row"><button class="primary" data-op="C">Apply C</button><button class="inverse" data-op="Ci">Apply inverse-C</button></div>
+      </div>
+      <div class="algo">
+        <strong>D — Deep shuffle + modular colour map</strong>
+        <p>A fourth independent permutation plus three different invertible modular colour maps. The inverse reconstructs every pixel exactly.</p>
+        <div class="row"><button class="primary" data-op="D">Apply D</button><button class="inverse" data-op="Di">Apply inverse-D</button></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="save" class="primary" disabled>Save modified image (PNG)</button>
+      <span id="lockInfo" class="small">Grid settings remain editable until the first transform.</span>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Applied rectangles</h2>
+    <p class="small">The list records which exact cell rectangles have been used. Overlapping selections are permitted; repeating an identical rectangle is not.</p>
+    <div id="ledger" class="small">No transforms applied yet.</div>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const fileInput = document.getElementById("file");
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  const imageCanvas = document.createElement("canvas");
+  const imageCtx = imageCanvas.getContext("2d", { willReadFrequently: true });
+  const colsInput = document.getElementById("cols");
+  const rowsInput = document.getElementById("rows");
+  const gridInfo = document.getElementById("gridInfo");
+  const selectionInfo = document.getElementById("selectionInfo");
+  const status = document.getElementById("status");
+  const saveButton = document.getElementById("save");
+  const clearButton = document.getElementById("clearSelection");
+  const lockInfo = document.getElementById("lockInfo");
+  const ledger = document.getElementById("ledger");
+
+  let imageLoaded = false;
+  let cols = 4, rows = 3, selected = new Set(), used = new Map(), gridLocked = false;
+  let imageName = "transformed-image";
+
+  function say(message, kind = "") {
+    status.textContent = message;
+    status.className = kind;
+  }
+  function cellKey(c0, r0, c1, r1) { return `${c0},${r0}:${c1},${r1}`; }
+  function readGrid() {
+    const c = Number(colsInput.value), r = Number(rowsInput.value);
+    if (!Number.isInteger(c) || !Number.isInteger(r) || c < 1 || r < 1 || c > 100 || r > 100 || c*r < 12 || c*r > 1000) {
+      gridInfo.textContent = "Use 1–100 rows/columns and 12–1,000 total cells.";
+      return false;
+    }
+    cols = c; rows = r;
+    gridInfo.textContent = `${cols * rows} regions (${(canvas.width / cols).toFixed(1)} × ${(canvas.height / rows).toFixed(1)} px per cell)`;
+    return true;
+  }
+  function cellBounds() {
+    if (!selected.size) return null;
+    const ids = [...selected].map(n => [n % cols, Math.floor(n / cols)]);
+    const xs = ids.map(p => p[0]), ys = ids.map(p => p[1]);
+    const c0 = Math.min(...xs), c1 = Math.max(...xs), r0 = Math.min(...ys), r1 = Math.max(...ys);
+    if (selected.size !== (c1-c0+1)*(r1-r0+1)) return { valid:false, c0,c1,r0,r1 };
+    return { valid:true,c0,c1,r0,r1 };
+  }
+  function pixelRect(b) {
+    return {
+      x: Math.floor(b.c0 * canvas.width / cols),
+      y: Math.floor(b.r0 * canvas.height / rows),
+      right: Math.floor((b.c1+1) * canvas.width / cols),
+      bottom: Math.floor((b.r1+1) * canvas.height / rows)
+    };
+  }
+  function render() {
+    if (!imageLoaded) return;
+    // Rebuild the visible canvas from clean image pixels before drawing temporary overlays.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(imageCanvas, 0, 0);
+    const b = cellBounds();
+    ctx.save();
+    ctx.lineWidth = Math.max(1, Math.min(canvas.width, canvas.height) / 700);
+    ctx.strokeStyle = "rgba(255,255,255,.72)";
+    ctx.fillStyle = "rgba(80,190,220,.24)";
+    for (const n of selected) {
+      const c = n % cols, r = Math.floor(n / cols);
+      const x = Math.floor(c * canvas.width / cols), y = Math.floor(r * canvas.height / rows);
+      const w = Math.floor((c+1)*canvas.width/cols)-x, h = Math.floor((r+1)*canvas.height/rows)-y;
+      ctx.fillRect(x,y,w,h);
+    }
+    ctx.beginPath();
+    for (let c=0;c<=cols;c++) { const x=Math.floor(c*canvas.width/cols); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); }
+    for (let r=0;r<=rows;r++) { const y=Math.floor(r*canvas.height/rows); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); }
+    ctx.stroke();
+    if (b && b.valid) {
+      const p=pixelRect(b);
+      ctx.strokeStyle="#78e0ff"; ctx.lineWidth=Math.max(2,Math.min(canvas.width,canvas.height)/250);
+      ctx.strokeRect(p.x+1,p.y+1,p.right-p.x-2,p.bottom-p.y-2);
+    }
+    ctx.restore();
+    updateSelectionInfo();
+  }
+  function updateSelectionInfo() {
+    const b = cellBounds();
+    if (!imageLoaded) { selectionInfo.textContent = "No image loaded."; return; }
+    if (!selected.size) { selectionInfo.textContent = "No cells selected."; return; }
+    if (!b.valid) { selectionInfo.textContent = `${selected.size} cells selected — not a rectangle yet.`; return; }
+    const key = cellKey(b.c0,b.r0,b.c1,b.r1);
+    const p = pixelRect(b);
+    selectionInfo.textContent = `${selected.size} cells; rectangle ${b.c1-b.c0+1} × ${b.r1-b.r0+1} cells (${p.right-p.x} × ${p.bottom-p.y} px).` + (used.has(key) ? " This exact rectangle has already been used." : " Valid selection.");
+  }
+  function updateLedger() {
+    if (!used.size) { ledger.textContent = "No transforms applied yet."; return; }
+    ledger.innerHTML = "";
+    const list = document.createElement("ol");
+    for (const [key, op] of used) {
+      const [a,z] = key.split(":");
+      const [c0,r0] = a.split(",").map(Number), [c1,r1] = z.split(",").map(Number);
+      const li = document.createElement("li");
+      li.textContent = `${op} on columns ${c0+1}–${c1+1}, rows ${r0+1}–${r1+1} (${c1-c0+1} × ${r1-r0+1} cells)`;
+      list.appendChild(li);
+    }
+    ledger.appendChild(list);
+  }
+  function updateButtons() {
+    const b = cellBounds();
+    const valid = imageLoaded && b && b.valid && !used.has(cellKey(b.c0,b.r0,b.c1,b.r1));
+    document.querySelectorAll("[data-op]").forEach(btn => btn.disabled = !valid);
+    saveButton.disabled = !imageLoaded;
+    colsInput.disabled = rowsInput.disabled = gridLocked;
+    lockInfo.textContent = gridLocked ? "Grid locked: at least one transform has been applied." : "Grid settings remain editable until the first transform.";
+  }
+  function repaintBase() {
+    // No overlay is ever baked into the image pixels.
+    render();
+    updateButtons();
+  }
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { say("Please choose an image file.", "error"); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+      imageCanvas.width = img.naturalWidth; imageCanvas.height = img.naturalHeight;
+      imageCtx.clearRect(0,0,imageCanvas.width,imageCanvas.height);
+      imageCtx.drawImage(img,0,0);
+      URL.revokeObjectURL(url);
+      imageLoaded = true; imageName = (file.name || "image").replace(/\.[^.]+$/, "") || "image";
+      selected.clear(); used.clear(); gridLocked = false;
+      if (!readGrid()) { cols=4; rows=3; colsInput.value=4; rowsInput.value=3; readGrid(); }
+      say(`Loaded ${file.name} (${canvas.width} × ${canvas.height}).`, "good");
+      updateLedger(); repaintBase();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); say("The image could not be opened.", "error"); };
+    img.src = url;
+  });
+
+  function gridChanged() {
+    if (gridLocked) return;
+    if (!readGrid()) { updateButtons(); return; }
+    selected.clear(); say("Grid updated. Make a new selection.");
+    render(); updateButtons();
+  }
+  colsInput.addEventListener("change", gridChanged);
+  rowsInput.addEventListener("change", gridChanged);
+
+  canvas.addEventListener("pointerup", ev => {
+    if (!imageLoaded) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) * canvas.width / rect.width;
+    const y = (ev.clientY - rect.top) * canvas.height / rect.height;
+    const c = Math.max(0,Math.min(cols-1,Math.floor(x / canvas.width * cols)));
+    const r = Math.max(0,Math.min(rows-1,Math.floor(y / canvas.height * rows)));
+    const n = r*cols+c;
+    if (selected.has(n)) selected.delete(n); else selected.add(n);
+    const b=cellBounds();
+    if (b && b.valid && used.has(cellKey(b.c0,b.r0,b.c1,b.r1))) say("That exact rectangle has already been transformed. Choose a different rectangle.", "error");
+    else if (b && !b.valid) say("Selection is not rectangular yet. Add or remove cells until it forms one solid rectangle.");
+    else say("Valid rectangular selection.", "good");
+    render(); updateButtons();
+  });
+  clearButton.addEventListener("click", () => { selected.clear(); say("Selection cleared."); render(); updateButtons(); });
+
+  // A keyed Feistel network gives a deterministic permutation of a power-of-two
+  // domain. Cycle-walking restricts it to exactly N pixels without collisions,
+  // including when the rectangle's pixel count is not a power of two.
+  function feistel(value, keys, inverse, halfBits, mask) {
+    let left = (value >>> halfBits) & mask;
+    let right = value & mask;
+    const round = (v, key) => {
+      let z = Math.imul((v ^ key) >>> 0, 0x45d9f3b) >>> 0;
+      z ^= z >>> 16;
+      z = Math.imul(z, 0x45d9f3b) >>> 0;
+      z ^= z >>> 16;
+      return z & mask;
+    };
+    if (!inverse) {
+      for (let i=0; i<keys.length; i++) {
+        const nextLeft = right;
+        const nextRight = (left ^ round(right, keys[i])) & mask;
+        left = nextLeft; right = nextRight;
+      }
+    } else {
+      for (let i=keys.length-1; i>=0; i--) {
+        const oldRight = left;
+        const oldLeft = (right ^ round(left, keys[i])) & mask;
+        left = oldLeft; right = oldRight;
+      }
+    }
+    return (((left << halfBits) | right) >>> 0);
+  }
+
+  function makePixelPermutation(count, keys, inverse) {
+    let bits = Math.max(2, Math.ceil(Math.log2(count)));
+    if (bits % 2) bits++;
+    if (bits > 32) throw new Error("This selected region contains too many pixels for the shuffle engine.");
+    const halfBits = bits / 2;
+    const mask = (2 ** halfBits) - 1;
+    return value => {
+      let result = value;
+      // Restrict the permutation to [0,count); inverse walking works identically.
+      do { result = feistel(result, keys, inverse, halfBits, mask); } while (result >= count);
+      return result;
+    };
+  }
+
+  const SHUFFLE_KEYS = {
+    A: [0x13579bdf,0x2468ace0,0xdeadbeef,0x10293847,0x7f4a7c15,0x6c8e9cf5],
+    B: [0xa5a5a5a5,0x3c6ef372,0xbb67ae85,0x9e3779b9,0x243f6a88,0xb7e15162],
+    C: [0xc001d00d,0x85ebca6b,0x27d4eb2f,0x165667b1,0xd3a2646c,0xfd7046c5],
+    D: [0x31415926,0x27182818,0xdead10cc,0xabcdef01,0x8badf00d,0x5be0cd19]
+  };
+
+  function mapColour(op, r, g, b) {
+    switch (op) {
+      case "A": return [(g*5+17)&255, (b*3+29)&255, (r*7+43)&255];
+      case "Ai": return [(183*(b-43))&255, (205*(r-17))&255, (171*(g-29))&255];
+      case "B": return [r^g, g^b, b^0xa7];
+      case "Bi": { const blue=b^0xa7, green=g^blue, red=r^green; return [red,green,blue]; }
+      case "C": return [b^0x5a, r^0xc3, g^0x96];
+      case "Ci": return [g^0xc3, b^0x96, r^0x5a];
+      case "D": return [(r*13+31)&255, (g*9+57)&255, (b*5+91)&255];
+      case "Di": return [(197*(r-31))&255, (57*(g-57))&255, (205*(b-91))&255];
+    }
+  }
+
+  function transform(op, x, y, w, h) {
+    const image = imageCtx.getImageData(x,y,w,h);
+    const src = new Uint8ClampedArray(image.data);
+    const dst = image.data;
+    const count = w*h;
+    const inverse = op.endsWith("i");
+    const family = inverse ? op[0] : op;
+    // Always use the FORWARD permutation. Forward scatters i -> perm(i); the inverse
+    // must gather from perm(i) back into i. (Using the inverse permutation here
+    // would just apply a second, different scramble instead of undoing the first.)
+    const permutation = makePixelPermutation(count, SHUFFLE_KEYS[family], false);
+
+    // Forward: source i is written to permutation(i), after colour mapping.
+    // Inverse: read permutation(i), reverse its colour map, and write to i.
+    for (let i=0; i<count; i++) {
+      const j = permutation(i);
+      const sourceIndex = (inverse ? j : i) * 4;
+      const targetIndex = (inverse ? i : j) * 4;
+      const colour = mapColour(op, src[sourceIndex], src[sourceIndex+1], src[sourceIndex+2]);
+      dst[targetIndex] = colour[0];
+      dst[targetIndex+1] = colour[1];
+      dst[targetIndex+2] = colour[2];
+      dst[targetIndex+3] = src[sourceIndex+3];
+    }
+    imageCtx.putImageData(image,x,y);
+  }
+
+  document.querySelectorAll("[data-op]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const op=btn.dataset.op, b=cellBounds();
+      if (!imageLoaded || !b || !b.valid) return;
+      const key=cellKey(b.c0,b.r0,b.c1,b.r1);
+      if (used.has(key)) { say("This exact rectangle has already been used.", "error"); return; }
+      const p=pixelRect(b), w=p.right-p.x, h=p.bottom-p.y;
+      if (w<1 || h<1) { say("That selection contains no drawable pixels at this image resolution.", "error"); return; }
+      try {
+        transform(op,p.x,p.y,w,h);
+        used.set(key,op);
+        gridLocked=true; selected.clear();
+        updateLedger(); say(`Applied ${op} to the selected rectangle.`, "good");
+        render(); updateButtons();
+      } catch (err) {
+        say(`Could not apply the transform: ${err.message}`, "error");
+      }
+    });
+  });
+
+  saveButton.addEventListener("click", () => {
+    if (!imageLoaded) return;
+    // Export only the image pixels; grid and selection overlays are drawn transiently.
+    const out=document.createElement("canvas"); out.width=canvas.width; out.height=canvas.height;
+    out.getContext("2d").drawImage(imageCanvas,0,0);
+    out.toBlob(blob => {
+      if (!blob) { say("PNG export failed.", "error"); return; }
+      const url=URL.createObjectURL(blob), a=document.createElement("a");
+      a.href=url; a.download=`${imageName}-transformed.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1500);
+      say("PNG saved through your browser's local download flow.", "good");
+    }, "image/png");
+  });
+
+  readGrid();
+  updateButtons();
+})();
+</script>
+</body>
+</html>

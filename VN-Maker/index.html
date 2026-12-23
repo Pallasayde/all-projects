@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visual Novel Maker</title>
+<style>
+:root{--bg:#f3f1ec;--pn:#fff;--ink:#23211f;--mu:#6d675f;--ac:#2f5d62;--ln:#d6d1c7;--er:#a8321f}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1b1a;--pn:#272624;--ink:#ece8e1;--mu:#a09a90;--ac:#7fb3b8;--ln:#3c3a37;--er:#f08a76}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Georgia,serif}
+header{position:sticky;top:0;z-index:5;background:var(--pn);border-bottom:1px solid var(--ln);padding:8px 12px}
+#pn{font:bold 1.1rem Georgia,serif;width:100%;border:0;background:transparent;color:var(--ink);padding:4px 0}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--pn);border:1px solid var(--ln);border-radius:5px;padding:4px 7px;max-width:100%}
+button{cursor:pointer}button:hover{border-color:var(--ac)}button.on{background:var(--ac);color:var(--pn);border-color:var(--ac)}
+.bar,.row,.rh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row{margin:6px 0}.bar{margin-top:6px}
+main{padding:12px;max-width:860px;margin:auto}.h,.ty,.lb{color:var(--mu)}.ty{font-size:.8rem}.tn{min-width:80px;font-weight:bold}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px;margin:12px 0}.cs,.as,.ch{margin:4px 0 8px 12px;border-left:3px solid var(--ln);padding-left:10px}
+textarea{width:min(100%,420px);height:3.2em}.er{color:var(--er)}
+#pvp{display:none;position:fixed;z-index:9;inset:0;background:var(--pn);flex-direction:column}body.pv #pvp{display:flex}#pvp iframe{flex:1;border:0;background:#000}
+@media(min-width:960px){#pvp{left:auto;width:440px;border-left:1px solid var(--ln);z-index:4;top:0}body.pv main{margin-right:450px;margin-left:12px}}
+main code,main pre{font:13px ui-monospace,Menlo,monospace;background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:1px 4px}main h3{margin:16px 0 2px}
+</style></head><body>
+<header><input id="pn" aria-label="Project name"><div class="bar" id="tabs"></div>
+<div class="bar"><button id="bpv">▶ Preview</button><button id="bim">Image folder</button><button id="bsv">Save project</button><button id="bld">Load project</button><button id="bex">Download game</button><button id="brs">Reset</button>
+<input type="file" id="lf" accept=".json" hidden><input type="file" id="imf" webkitdirectory multiple hidden></div></header>
+<main id="main"></main><datalist id="imgs"></datalist>
+<aside id="pvp"><div class="bar" style="margin:6px"><b>Preview</b><button id="brf">Restart</button><button id="bcl">Close</button></div><iframe id="ifr" title="Game preview"></iframe></aside>
+<script>
+const TABS=['Player','Display','Location','Item','Character','Event','Rules','Doc'],KEY='vnmaker_v3',NM=/^\w+$/,TY=['text','image','number','yesno','choices','location','ref'];
+const FIX={Player:[['IsAt','location',''],['Shown','text','']],Display:[['Bkgi','image','0'],['Ctri','image','0'],['Lhsi','image','0'],['Rhsi','image','0'],['Txtb','text','0'],['Opt','choices','0'],['Menu','image','0']],Location:[],Item:[['Owned','yesno','0'],['Desc','text',''],['Opt','choices','0']],Character:[['NeutImg','image','0'],['Met','yesno','0'],['Name','text',''],['Shown','text','']],Event:[]};
+const DEF={text:'',image:'0',number:'0',yesno:'0',choices:'0',location:'',ref:''},OPS=[['=','is'],['!=','is not'],['>=','is at least'],['<=','is at most'],['>','is more than'],['<','is less than']];
+const GUIDE={Player:'The player. IsAt is where the game starts. Shown lists trait names (comma-separated) the player sees in the menu. Add your own traits, like Gold.',Display:'The screen. These seven traits are fixed; rules change them during play. Image traits are file numbers (001 = 001.jpg), 0 = nothing.',Location:'Places the player can be. Locations have no fixed traits: add whatever you need, such as an image, entry text and choices.',Item:'Things the player can own. Owned = Yes puts it in the inventory; Opt is the choices shown when it is tapped.',Character:'People in the story. Met = Yes lists them in the Characters menu.',Event:'Scripted sequences. Steps 1, 2, 3 ... run one at a time; each tap advances. A rule or choice starts the event by setting step 1 to Yes. Add traits for the content of each step.',Rules:'Rules make things happen. Read each one as a sentence. Rules run in list order.'};
+const DOC=`<h3>The idea</h3><p>Everything is an <b>object</b> (Player, Display, Locations, Items, Characters, Events) holding <b>traits</b>: named values with a type (text, image, number, yes/no, choices, location, reference). <b>Rules</b> change traits when other traits change. Use <b>Preview</b> to test as you go.</p>
+<h3>Creating things</h3><p>Every dropdown of objects or traits ends with <b>＋ New…</b>, which creates the object or trait on the spot. It then appears in its tab where you can edit it. Renaming updates every rule that uses it. Deleting warns you and removes the rule parts that used it.</p>
+<h3>Rules</h3><p><b>Upon</b> fires when the conditions become true. <b>UponEnd</b> fires when they stop being true. With <b>all</b>, every condition must hold; with <b>any</b>, at least one. A rule fires on the change to true, not each time another part becomes true. "Is not" negates one condition. To negate a group, flip each condition and swap all/any (not (A or B) = not A and not B). For mixed logic like (A and B) or C, write two rules; if both become true at once both fire, so avoid adding numbers in such pairs.</p>
+<h3>Actions</h3><p>Each action sets a trait. Choose "a value" or "another trait's value" (copies the current value, e.g. Display.Txtb gets TownSquare.entertext). Numbers can be set, added to, subtracted from, multiplied or divided. In text, <code>{Object.Trait}</code> inserts a trait's current value.</p>
+<h3>Choices</h3><p>A choices trait is a list of options. Each has a label and an action. Pointing Display.Opt at a choices trait shows them; picking one runs its action and clears the list. Taps don't advance events while choices show.</p>
+<h3>Images and saving</h3><p>Image values are numbers like <code>001</code> that load <code>001.jpg</code>. Put the files beside the game, or pick them with <b>Image folder</b> (also gives suggestions and makes Preview show them). Autosave is in this browser; use Save project for a backup file.</p>`;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const h=(t,a,...c)=>{const e=document.createElement(t);for(const k in a||{}){if(k.startsWith('on')||k=='value')e[k]=a[k];else e.setAttribute(k,a[k])}c.flat(9).filter(x=>x!=null&&x!==false).forEach(x=>e.append(x));return e};
+const sel=(o,v,cb)=>{const s=h('select',{onchange:e=>cb(e.target.value)},o.map(([k,l])=>h('option',{value:k},l)));s.value=v;return s};
+function mk(type,name){const o={type,name,traits:FIX[type].map(([n,t,v])=>({n,t,v,hc:true}))};if(type=='Event')o.traits.push({n:'1',t:'yesno',v:'0',hc:true});return o}
+function sample(){const p={name:'My Visual Novel',objects:[],rules:[]};
+const add=(ty,n,sp)=>{const o=mk(ty,n);for(const k in sp){const v=sp[k],t=o.traits.find(x=>x.n==k);if(Array.isArray(v))o.traits.push({n:k,t:v[0],v:v[1],hc:false});else if(t)t.v=v}p.objects.push(o);return o};
+add('Player','Player',{IsAt:'TownSquare',Shown:'Gold',Gold:['number','0']});add('Display','Display',{});
+add('Location','TownSquare',{img:['image','001'],entertext:['text','You step into the center of the bustling town.'],dirs:['choices','1:(Go North.) set Player.IsAt(Forest). 2:(Go South.) set Player.IsAt(Desert). 3:(Visit the castle.) set WelcomeCastle.1(1).']});
+['Forest','Desert'].forEach((n,i)=>add('Location',n,{img:['image','00'+(i+3)],entertext:['text','You arrive in the '+n.toLowerCase()+'.'],dirs:['choices','1:(Return to town.) set Player.IsAt(TownSquare).']}));
+add('Item','CoolSword',{Desc:'A gleaming blade from the king.'});add('Character','King',{NeutImg:'101',Name:'King Jorbon',Shown:'Friend',Favor:['number','0'],Friend:['yesno','0']});
+add('Event','WelcomeCastle',{kingimg:['image','101'],txt1:['text','Welcome, adventurer!'],txt2:['text','How do you like my kingdom?'],opts:['choices',"1:(It's lousy.) set King.Favor(-3). 2:(Love it!) set King.Favor(+2)."]}).traits.splice(1,0,{n:'2',t:'yesno',v:'0',hc:true});
+const rl=(k,cs,as)=>p.rules.push({k,m:'all',cs:cs.map(c=>({k:c[0],op:c[1],v:c[2]})),as:as.map(a=>({k:a[0],v:a[1]}))});
+['TownSquare','Forest','Desert'].forEach(n=>rl('Upon',[['Player.IsAt','=',n]],[['Display.Bkgi',n+'.img'],['Display.Txtb',n+'.entertext'],['Display.Opt',n+'.dirs']]));
+rl('Upon',[['WelcomeCastle.1','=','1']],[['King.Met','1'],['Display.Lhsi','WelcomeCastle.kingimg'],['Display.Txtb','WelcomeCastle.txt1']]);
+rl('Upon',[['WelcomeCastle.2','=','1']],[['Display.Txtb','WelcomeCastle.txt2'],['Display.Opt','WelcomeCastle.opts']]);
+rl('UponEnd',[['WelcomeCastle.2','=','1']],[['CoolSword.Owned','1']]);rl('Upon',[['King.Favor','>=','3']],[['King.Friend','1']]);rl('Upon',[['King.Favor','<','3']],[['King.Friend','0']]);return p}
+function valid(d){return d&&typeof d.name=='string'&&Array.isArray(d.objects)&&Array.isArray(d.rules)&&d.objects.every(o=>o&&FIX[o.type]&&NM.test(o.name)&&Array.isArray(o.traits)&&o.traits.every(t=>t&&NM.test(t.n)&&TY.includes(t.t)&&typeof t.v=='string'))&&d.rules.every(r=>r&&Array.isArray(r.cs)&&Array.isArray(r.as)&&['Upon','UponEnd'].includes(r.k))&&['Player','Display'].every(t=>d.objects.filter(o=>o.type==t).length==1)}
+let P=null,tab='Location',pvOpen=false,tmr;window.VNIMGS={};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(valid(d))P=d}catch(e){}if(!P)P=sample();
+const O=n=>P.objects.find(o=>o.name==n),trOf=k=>{const m=/^(\w+)\.(\w+)$/.exec(k||'');const o=m&&O(m[1]);return o&&o.traits.find(t=>t.n==m[2])||null};
+const isRef=v=>/^\w+\.\w+$/.test(v)&&!!trOf(v),firstKey=()=>{const o=O('Player');return 'Player.'+o.traits[0].n};
+const gameModel=()=>({name:P.name,objects:P.objects.map(o=>({type:o.type,name:o.name,traits:o.traits.map(t=>({n:t.n,v:t.v}))})),rules:P.rules.map(r=>({k:r.k,m:r.m,cs:r.cs,as:r.as}))});
+function problems(){const e=[],ip=trOf('Player.IsAt');if(!ip||!O(ip.v)||O(ip.v).type!='Location')e.push('Player.IsAt must be set to a Location (Player tab).');
+P.rules.forEach((r,i)=>[...r.cs,...r.as].forEach(x=>{if(!trOf(x.k))e.push('Rule '+(i+1)+' uses a missing trait: '+x.k)}));return e}
+function preview(){if(!pvOpen)return;const pr=problems();$('ifr').srcdoc=pr.length?'<body style="font:15px sans-serif;padding:16px;background:#fff;color:#900">'+pr.map(esc).join('<br>')+'</body>':gameHTML()}
+function touch(re){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(re)render();clearTimeout(tmr);tmr=setTimeout(preview,500)}
+const askOpt=(l,o)=>{const a=(prompt(l+': '+o.join(', '))||'').trim().toLowerCase();return o.find(x=>x.toLowerCase()==a)};
+function newObj(ty){ty=ty||askOpt('Type of new object',['Location','Item','Character','Event']);if(!ty)return null;const n=(prompt('Name for the new '+ty+' (letters, digits, _):')||'').trim();
+if(!n)return null;if(!NM.test(n)||O(n)){alert('Names must be letters, digits or _, and unique.');return null}const o=mk(ty,n);P.objects.push(o);return o}
+function newTrait(o){const n=(prompt('Name for the new trait of '+o.name+':')||'').trim();if(!n)return null;if(!NM.test(n)||o.traits.some(t=>t.n==n)){alert('Names must be letters, digits or _, and unique within the object.');return null}
+const ty=askOpt('Type',TY);if(!ty)return null;const t={n,t:ty,v:DEF[ty],hc:false};o.traits.push(t);return t}
+function rr(f){const g=s=>String(s).replace(/\b(\w+)\.(\w+)\b/g,(m,a,b)=>f(a,b)||m);P.objects.forEach(o=>o.traits.forEach(t=>{if(['text','choices','ref'].includes(t.t))t.v=g(t.v)}));
+P.rules.forEach(r=>{r.cs.forEach(c=>{c.k=g(c.k);c.v=g(c.v)});r.as.forEach(a=>{a.k=g(a.k);a.v=g(a.v)})})}
+function renObj(o){const n=(prompt('New name:',o.name)||'').trim();if(!n||n==o.name)return;if(!NM.test(n)||O(n))return alert('Names must be letters, digits or _, and unique.');const old=o.name;
+rr((a,b)=>a==old?n+'.'+b:0);if(o.type=='Location'){const q=new RegExp('\\('+old+'\\)\\.','g');P.objects.forEach(x=>x.traits.forEach(t=>{if(t.t=='location'&&t.v==old)t.v=n;if(t.t=='choices')t.v=t.v.replace(q,'('+n+').')}));
+P.rules.forEach(r=>[...r.cs,...r.as].forEach(x=>{const t=trOf(x.k);if(t&&t.t=='location'&&x.v==old)x.v=n;if(t&&t.t=='choices')x.v=x.v.replace(q,'('+n+').')}))}o.name=n;touch(1)}
+function renTr(o,t){const n=(prompt('New name:',t.n)||'').trim();if(!n||n==t.n)return;if(!NM.test(n)||o.traits.some(x=>x.n==n))return alert('Names must be letters, digits or _, and unique.');const old=t.n;rr((a,b)=>a==o.name&&b==old?a+'.'+n:0);t.n=n;touch(1)}
+function purge(test,what){const hit=P.rules.filter(r=>[...r.cs,...r.as].some(x=>test(x.k))).length;if(!confirm('Delete '+what+'?'+(hit?' '+hit+' rule(s) use it; those conditions/actions will be removed.':'')))return false;
+P.rules.forEach(r=>{r.cs=r.cs.filter(x=>!test(x.k));r.as=r.as.filter(x=>!test(x.k))});P.rules=P.rules.filter(r=>r.cs.length&&r.as.length);return true}
+function delObj(o){if(purge(k=>k.startsWith(o.name+'.'),o.name)){P.objects=P.objects.filter(x=>x!=o);touch(1)}}
+function delTr(o,t){if(purge(k=>k==o.name+'.'+t.n,o.name+'.'+t.n)){o.traits=o.traits.filter(x=>x!=t);touch(1)}}
+function pick(k,cb){const m=/^(\w*)\.?(\w*)$/.exec(k||'')||[0,'',''],on=m[1],tn=m[2],o=O(on);
+const os=sel([['','(object)'],...P.objects.map(x=>[x.name,x.name]),['+','＋ New object…']],on,v=>{if(v=='+'){const n=newObj();if(n)cb(n.name+'.'+(n.traits[0]?n.traits[0].n:''))}else cb(v+'.'+(O(v).traits[0]?O(v).traits[0].n:''));touch(1)});
+const ts=sel([['','(trait)'],...(o?o.traits.map(t=>[t.n,t.n]):[]),...(o?[['+','＋ New trait…']]:[])],tn,v=>{if(v=='+'){const t=newTrait(o);if(t)cb(on+'.'+t.n)}else cb(on+'.'+v);touch(1)});return h('span',{class:'row'},os,ts)}
+function setK(row,k,act){const t=trOf(k),old=trOf(row.k);row.k=k;if(!t||!old||old.t!=t.t){row.v=t?DEF[t.t]:'';if(!act)row.op='='}}
+function chEdit(v,cb){const rows=[],re=/\d+:\(([\s\S]*?)\)\s*set\s+(\w+\.\w+)\(([\s\S]*?)\)\./g;let m;while((m=re.exec(v)))rows.push({l:m[1],k:m[2],v:m[3]});
+const out=()=>{cb(rows.length?rows.map((r,i)=>(i+1)+':('+r.l.replace(/[()]/g,'')+') set '+r.k+'('+r.v+').').join(' '):'0')},w=h('div',{class:'ch'});
+rows.forEach((r,i)=>{const t=trOf(r.k);w.append(h('div',{class:'row'},h('input',{value:r.l,placeholder:'Choice text',oninput:e=>{r.l=e.target.value;out()}}),'then set',pick(r.k,k=>{setK(r,k,1);out()}),t?vEdit(t.t,r.v,x=>{r.v=x;out()},1):'',h('button',{onclick:()=>{rows.splice(i,1);out();touch(1)}},'✕')))});
+w.append(h('button',{onclick:()=>{const k=firstKey(),t=trOf(k);rows.push({l:'',k,v:t?DEF[t.t]:''});out();touch(1)}},'+ Add choice'));return w}
+function vEdit(ty,v,cb,act){const done=x=>{cb(x);touch()},isR=act&&ty!='number'&&isRef(v);
+if(act&&ty=='number'){const m=/^([+\-*\/=])(-?[\d.]+)$/.exec(v)||['','=',v||'0'];return h('span',{class:'row'},sel([['=','set to'],['+','add'],['-','subtract'],['*','multiply by'],['/','divide by']],m[1],o=>done(o+m[2])),h('input',{type:'number',value:m[2],oninput:e=>done(m[1]+e.target.value)}))}
+const mode=act&&ty!='yesno'&&ty!='location'?sel([['v','a value'],['t',"another trait's value"]],isR?'t':'v',x=>{cb(x=='t'?firstKey():DEF[ty]);touch(1)}):null;let e;
+if(isR)e=pick(v,k=>cb(k));else if(ty=='yesno')e=sel([['1','Yes'],['0','No']],v,done);else if(ty=='location')e=sel([['','(choose)'],...P.objects.filter(o=>o.type=='Location').map(o=>[o.name,o.name])],v,done);
+else if(ty=='choices')e=chEdit(v,cb);else if(ty=='ref')e=pick(v,k=>cb(k));else if(ty=='text')e=h('textarea',{value:v,oninput:x=>done(x.target.value)});
+else e=h('input',{type:ty=='number'?'number':'text',list:ty=='image'?'imgs':null,value:v,size:10,placeholder:ty=='image'?'001':'',oninput:x=>done(x.target.value)});
+return h('span',{class:'row'},mode,e)}
+function objUI(ty){const w=h('div'),fx=ty=='Player'||ty=='Display';w.append(h('p',{class:'h'},GUIDE[ty]));if(!fx)w.append(h('button',{onclick:()=>{newObj(ty);touch(1)}},'+ Add '+ty));
+P.objects.filter(o=>o.type==ty).forEach(o=>{const c=h('div',{class:'card'},h('div',{class:'rh'},h('b',{},o.name),fx?'':[h('button',{onclick:()=>renObj(o)},'Rename'),h('button',{onclick:()=>delObj(o)},'Delete')]));
+o.traits.forEach(t=>c.append(h('div',{class:'row'},h('span',{class:'tn'},t.n),h('i',{class:'ty'},t.t),vEdit(t.t,t.v,v=>{t.v=v}),t.hc?'':[h('button',{onclick:()=>renTr(o,t)},'Rename'),h('button',{onclick:()=>delTr(o,t)},'✕')])));
+c.append(h('button',{onclick:()=>{if(ty=='Event'){const n=Math.max(0,...o.traits.filter(t=>/^\d+$/.test(t.n)).map(t=>+t.n))+1;o.traits.splice(n-1,0,{n:String(n),t:'yesno',v:'0',hc:true})}else newTrait(o);touch(1)}},ty=='Event'?'+ Step':'+ Trait'));w.append(c)});return w}
+function ruleUI(r,i){const cs=h('div',{class:'cs'}),as=h('div',{class:'as'}),mv=d=>()=>{const j=i+d;if(j<0||j>=P.rules.length)return;[P.rules[i],P.rules[j]]=[P.rules[j],P.rules[i]];touch(1)};
+r.cs.forEach((c,j)=>{const t=trOf(c.k);cs.append(h('div',{class:'row'},j?h('span',{class:'lb'},r.m=='any'?'or':'and'):'when',pick(c.k,k=>setK(c,k)),sel(OPS,c.op,v=>{c.op=v;touch()}),t?vEdit(t.t=='choices'?'text':t.t,c.v,v=>{c.v=v}):'',h('button',{onclick:()=>{r.cs.splice(j,1);touch(1)}},'✕')))});
+cs.append(h('button',{onclick:()=>{const k=firstKey();r.cs.push({k,op:'=',v:''});touch(1)}},'+ Add condition'));
+r.as.forEach((a,j)=>{const t=trOf(a.k);as.append(h('div',{class:'row'},'set',pick(a.k,k=>setK(a,k,1)),t?['to',vEdit(t.t,a.v,v=>{a.v=v},1)]:'',h('button',{onclick:()=>{r.as.splice(j,1);touch(1)}},'✕')))});
+as.append(h('button',{onclick:()=>{r.as.push({k:'Display.Txtb',v:''});touch(1)}},'+ Add action'));
+return h('div',{class:'card'},h('div',{class:'rh'},h('b',{},'Rule '+(i+1)),sel([['Upon','Upon: becomes true'],['UponEnd','UponEnd: stops being true']],r.k,v=>{r.k=v;touch()}),sel([['all','all'],['any','any']],r.m,v=>{r.m=v;touch(1)}),'of these:'),cs,'then',as,h('div',{class:'row'},h('button',{onclick:mv(-1)},'↑'),h('button',{onclick:mv(1)},'↓'),h('button',{onclick:()=>{if(confirm('Delete this rule?')){P.rules.splice(i,1);touch(1)}}},'Delete rule')))}
+function render(){const y=scrollY;$('pn').value=P.name;$('tabs').replaceChildren(...TABS.map(t=>h('button',{class:t==tab?'on':'',onclick:()=>{tab=t;render()}},t)));let w;
+if(tab=='Doc'){w=h('div');w.innerHTML=DOC}else if(tab=='Rules'){w=h('div',{},h('p',{class:'h'},GUIDE.Rules),h('button',{onclick:()=>{P.rules.push({k:'Upon',m:'all',cs:[{k:firstKey(),op:'=',v:''}],as:[{k:'Display.Txtb',v:''}]});touch(1)}},'+ Add rule'),P.rules.map(ruleUI))}else w=objUI(tab);
+$('main').replaceChildren(w);scrollTo(0,y)}
+$('pn').oninput=e=>{P.name=e.target.value;touch()};
+function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const fname=()=>(P.name||'game').replace(/[^\w-]+/g,'_');
+$('bpv').onclick=()=>{pvOpen=!pvOpen;document.body.classList.toggle('pv',pvOpen);preview()};$('bcl').onclick=()=>{pvOpen=false;document.body.classList.remove('pv')};$('brf').onclick=preview;
+$('bim').onclick=()=>$('imf').click();$('imf').onchange=e=>{const dl_=$('imgs');dl_.replaceChildren();[].forEach.call(e.target.files,f=>{VNIMGS[f.name]=URL.createObjectURL(f);if(/\.jpg$/i.test(f.name))dl_.append(h('option',{value:f.name.replace(/\.jpg$/i,'')}))});touch(1)};
+$('bsv').onclick=()=>dl(fname()+'.vnproject.json',JSON.stringify({schema:3,...P},null,1),'application/json');$('bld').onclick=()=>$('lf').click();
+$('lf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(x){return alert('Not valid JSON.')}
+if(d.schema!==3||!valid(d))return alert('Could not load: not a version 3 project file (older versions cannot be opened).');delete d.schema;P=d;touch(1)};r.readAsText(f)};
+$('brs').onclick=()=>{if(confirm('Replace everything with the sample project? This cannot be undone.')){P=sample();touch(1)}};
+$('bex').onclick=()=>{const pr=problems();if(pr.length)return alert('Fix these before exporting:\n'+pr.slice(0,8).join('\n'));dl(fname()+'.html',gameHTML(),'text/html');alert('Game downloaded. Images are NOT included: put files like 001.jpg in the same folder as the game, or pick the folder in the game\'s Options tab.')};
+function rt(C){
+const $=i=>document.getElementById(i),has=k=>Object.prototype.hasOwnProperty.call(S,k),num=v=>/^-?\d+(\.\d+)?$/.test(v);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={},Q=[],imgMap=(function(){try{return window.parent.VNIMGS||{}}catch(e){return {}}})(),menuOpen=false,tabn=0,sel=null,info='';
+const objs={};C.objects.forEach(o=>objs[o.name]=o);
+C.objects.forEach(o=>o.traits.forEach(t=>{S[o.name+'.'+t.n]=t.v}));
+function fill(s){return String(s).replace(/\{(\w+\.\w+)\}/g,(m,k)=>has(k)?S[k]:'')}
+function res(v){v=v.trim();return has(v)?fill(S[v]):fill(v)}
+function set(k,v){if(!has(k))return;const old=S[k],m=/^([+\-*\/])\s*(-?\d+(?:\.\d+)?)$/.exec(v.trim());let nv;
+if(m){if(!num(old))return;const a=+old,b=+m[2],r=m[1]=='+'?a+b:m[1]=='-'?a-b:m[1]=='*'?a*b:(b?a/b:a);nv=String(parseFloat(r.toFixed(10)))}else nv=/^\s*=/.test(v)?v.trim().slice(1):res(v);
+if(nv===old)return;S[k]=nv;Q.push([k,old,nv])}
+function test(op,x,v){x=String(x).trim();if(num(x)&&num(v)){const a=+v,b=+x;return op=='>='?a>=b:op=='<='?a<=b:op=='>'?a>b:op=='<'?a<b:op=='!='?a!=b:a==b}return op=='!='?v!=x:op=='='?v==x:false}
+const R=C.rules.map(r=>({k:r.k,m:r.m,cs:r.cs,as:r.as,t:false}));
+function ev(r){const f=c=>has(c.k)&&test(c.op,c.v,S[c.k]);return r.m=='any'?r.cs.some(f):r.cs.every(f)}
+function run(){let n=0;while(Q.length&&n++<5000){const q=Q.shift();R.forEach(r=>{if(!r.cs.some(c=>c.k==q[0]))return;const now=ev(r),was=r.t;if(now==was)return;r.t=now;if(r.k=='Upon'?now:was)r.as.forEach(a=>set(a.k,a.v))})}Q.length=0;draw()}
+function opts(v){const r=[],re=/(\d+):\(([\s\S]*?)\)\s*set\s+(\w+\.\w+)\(([\s\S]*?)\)\./g;let m;while((m=re.exec(v)))r.push([m[2],m[3],m[4]]);return r}
+function img(el,v){if(!v||v=='0'){el.style.display='none';return}el.style.display='';const f=v+'.jpg',u=imgMap[f]||f;if(el.getAttribute('src')!=u)el.src=u}
+['bkg','ctr','lhs','rhs','mi'].forEach(i=>{$(i).onerror=()=>{$(i).style.display='none';if(i=='mi')$('ms').style.display=''}});
+function draw(){img($('bkg'),S['Display.Bkgi']);img($('ctr'),S['Display.Ctri']);img($('lhs'),S['Display.Lhsi']);img($('rhs'),S['Display.Rhsi']);
+const t=S['Display.Txtb']||'';$('txt').textContent=t;$('txt').style.display=t&&t!='0'?'block':'none';
+const r=opts(S['Display.Opt']||''),o=$('opt');o.innerHTML='';o.style.display=r.length?'flex':'none';
+r.forEach(x=>{const b=document.createElement('button');b.textContent=x[0];b.onclick=()=>{set('Display.Opt','0');set(x[1],x[2]);run()};o.appendChild(b)});
+img($('mi'),S['Display.Menu']);$('ms').style.display=$('mi').style.display=='none'?'':'none';menu()}
+function shown(n){return(S[n+'.Shown']||'').split(',').map(s=>s.trim()).filter(s=>s&&has(n+'.'+s)).map(s=>'<p>'+esc(s)+': '+esc(S[n+'.'+s])+'</p>').join('')||'<p>Nothing to show.</p>'}
+function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click()}
+function menu(){const m=$('mo');m.style.display=menuOpen?'flex':'none';if(!menuOpen)return;const L=C.objects;
+let h='<div class="tb">'+['Inventory','Characters','Options'].map((t,i)=>'<button data-t="'+i+'"'+(i==tabn?' class="on"':'')+'>'+t+'</button>').join('')+'<button data-x="1">Close</button></div><div class="bd">';
+if(tabn==0){h+='<div class="gr">';L.filter(o=>o.type=='Item'&&S[o.name+'.Owned']=='1').forEach(o=>{h+='<button class="cell" data-i="'+esc(o.name)+'">'+esc(o.name)+'</button>'});h+='</div><p>'+esc(info)+'</p>'}
+else if(tabn==1){if(sel){h+='<h3>'+esc(S[sel+'.Name'])+'</h3>'+shown(sel)+'<button data-b="1">Back</button>'}
+else{h+='<div class="gr">';L.filter(o=>o.type=='Character'&&S[o.name+'.Met']=='1').forEach(o=>{const f=S[o.name+'.NeutImg'];h+='<button class="cell" data-c="'+esc(o.name)+'">'+(f&&f!='0'?'<img src="'+esc(imgMap[f+'.jpg']||f+'.jpg')+'" onerror="this.style.display=\'none\'"><br>':'')+esc(S[o.name+'.Name'])+'</button>'});h+='</div>'}}
+else h+='<p><label>Image folder: <input type="file" id="fo" webkitdirectory multiple></label></p><p><button data-s="1">Save game</button> <label>Load game: <input type="file" id="lg" accept=".json"></label></p><h3>Player</h3>'+shown('Player');
+m.innerHTML=h+'</div>';
+if(tabn==2){$('fo').onchange=e=>{[].forEach.call(e.target.files,f=>{imgMap[f.name]=URL.createObjectURL(f)});draw()};
+$('lg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result).state;for(const k in d)if(has(k)&&typeof d[k]=='string')S[k]=d[k];draw()}catch(x){alert('Could not load that save file.')}};r.readAsText(f)}}}
+$('mo').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+if(D.t!==undefined){tabn=+D.t;sel=null;info=''}else if(D.x)menuOpen=false;
+else if(D.i){info=fill(S[D.i+'.Desc']||'');const op=S[D.i+'.Opt'];if(op&&op!='0'){set('Display.Opt',D.i+'.Opt');menuOpen=false;run();return}}
+else if(D.c)sel=D.c;else if(D.b)sel=null;else if(D.s){dl('savegame.json',JSON.stringify({vn:1,state:S}));return}menu()};
+$('menu').onclick=()=>{menuOpen=true;tabn=0;sel=null;info='';menu()};
+$('g').onclick=e=>{if(menuOpen||e.target.closest('#opt,#menu,#mo'))return;if(opts(S['Display.Opt']||'').length)return;
+for(const o of C.objects)if(o.type=='Event')for(const t of o.traits)if(/^\d+$/.test(t.n)&&S[o.name+'.'+t.n]=='1'){const n=+t.n;set(o.name+'.'+n,'0');if(has(o.name+'.'+(n+1)))set(o.name+'.'+(n+1),'1');run();return}};
+Object.keys(S).forEach(k=>Q.push([k,undefined,S[k]]));run();document.title=C.name||'Game'}
+const GCSS='*{box-sizing:border-box}body{margin:0;background:#000;font-family:Georgia,serif}#g{position:fixed;inset:0;overflow:hidden;user-select:none;color:#fff}#g img{position:absolute}#bkg,#ctr{inset:0;width:100%;height:100%;object-fit:cover}#ctr{object-fit:contain}#lhs,#rhs{bottom:0;height:80%;width:auto;max-width:45%;object-fit:contain}#lhs{left:0}#rhs{right:0}#txt{position:absolute;left:0;right:0;bottom:0;min-height:22%;padding:16px 20px;background:rgba(0,0,0,.7);font-size:1.15rem;white-space:pre-wrap}#opt{position:absolute;inset:0 0 22% 0;flex-direction:column;align-items:center;justify-content:center;gap:14px;display:none}#opt button{font:1.5rem Georgia,serif;background:rgba(0,0,0,.6);color:#fff;border:1px solid #fff8;padding:10px 22px;border-radius:8px;cursor:pointer}#menu{position:absolute;top:8px;right:8px;width:48px;height:48px;background:rgba(0,0,0,.5);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.5rem;overflow:hidden}#menu img{position:static;width:100%;height:100%;object-fit:cover}#mo{position:absolute;inset:0;background:rgba(12,12,20,.96);flex-direction:column;display:none}.tb{display:flex;gap:6px;padding:10px}.tb button,.bd button{font:1rem Georgia,serif;background:#222;color:#fff;border:1px solid #666;padding:8px 12px;border-radius:6px;cursor:pointer}.tb .on{background:#3d6f75}.bd{padding:10px 16px;overflow:auto}.gr{display:flex;flex-wrap:wrap;gap:10px}.cell{min-width:96px;min-height:96px}.cell img{width:80px;height:80px;object-fit:cover}';
+const GBODY='<div id="g"><img id="bkg" alt=""><img id="ctr" alt=""><img id="lhs" alt=""><img id="rhs" alt=""><div id="txt"></div><div id="opt"></div><div id="menu"><img id="mi" alt=""><span id="ms">&#9776;</span></div><div id="mo"></div></div>';
+function gameHTML(){const j=JSON.stringify(gameModel()).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(P.name)+'</title><style>'+GCSS+'</style></head><body>'+GBODY+'<scr'+'ipt>('+rt.toString()+')('+j+');</scr'+'ipt></body></html>'}
+render();
+</script></body></html>
