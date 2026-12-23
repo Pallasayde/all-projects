@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Pallasayde - Personal</title>
+  <link rel="icon" href="../site/favicon.ico">
+  <link rel="stylesheet" href="../site/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .lede { margin: 2rem 0 1rem; }
+    .bad { color: #7a1010; }
+    .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: 1rem; }
+    button, input { font: inherit; color: inherit; }
+    button { background: var(--panel); border: 2px solid #000; padding: .3rem 1rem; min-height: 44px; cursor: pointer; }
+    button:hover { background: #86a19e; }
+    button:disabled { opacity: .5; cursor: default; }
+    button.link { background: none; border: 0; padding: .3rem .4rem; color: var(--link); }
+    button.link:hover { text-decoration: underline; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+    input { width: 100%; background: #dfe6e5; border: 1px solid #000; padding: .4rem .6rem; min-height: 44px; }
+    label { display: block; margin-top: .6rem; color: var(--soft); }
+    li.edit { padding: 1rem 0; }
+    li.edit .file { margin: .6rem 0 0; overflow-wrap: anywhere; }
+    #status { margin: 1rem 0 0; min-height: 1.5em; }
+    #tools { margin-top: 2rem; }
+    article { margin-top: 1rem; max-width: 65ch; overflow-wrap: anywhere; }
+    article h1 { font-size: 2.25rem; margin: 1.5rem 0 .75rem; }
+    article h2 { border: 0; color: inherit; font-size: 1.75rem; margin: 2rem 0 .5rem; padding: 0; }
+    article h3 { font-weight: 400; font-size: 1.375rem; margin: 1.5rem 0 .5rem; }
+    article p.pre { white-space: pre-wrap; }
+    article ul, article ol { list-style: revert; padding-left: 1.5rem; margin: .75rem 0; }
+    article li { border: 0; }
+    article blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 1px solid #000; }
+    iframe { width: 100%; height: 80vh; border: 1px solid #000; background: #fff; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pallasayde</h1>
+    <p>Personal</p>
+  </header>
+
+  <main>
+    <form id="lock" hidden>
+      <p class="lede">This page is private. If it's yours, paste your GitHub key to open it. The key stays in this browser and is only sent to GitHub.</p>
+      <label for="key">GitHub key</label>
+      <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+      <div class="row"><button>Open</button></div>
+    </form>
+
+    <section id="home" hidden>
+      <ul id="list"></ul>
+      <div class="row" id="tools"></div>
+      <input id="pick" type="file" hidden>
+    </section>
+
+    <section id="reader" hidden>
+      <div class="row">
+        <button type="button" id="back">Back</button>
+        <button type="button" id="save">Download</button>
+      </div>
+      <div id="doc"></div>
+    </section>
+
+    <p id="status" role="status"></p>
+  </main>
+
+  <script>
+  // The list and any documents live in a private GitHub repo, in the folder "Personal":
+  //   Personal/list.json   {"items":[{"name","what","link"} or {"name","what","file"}]}
+  //   Personal/files/...   the documents
+  // Nothing private is in this page. It uses the same saved key as /2D-Tool/SerpentSynth/.
+  (() => {
+    const REPO = "Pallasayde/private-project-data", FOLDER = "Personal", KEY = "2dtool.ghkey." + REPO;
+    // Shown until a list has been saved. These pages are already public, just not on the homepage.
+    const STARTER = [
+      { name: "Serpent Synth", what: "The RPG, opened in the 2D Tool.", link: "/2D-Tool/SerpentSynth/" },
+      { name: "VN Maker", what: "Make a visual novel.", link: "/VN-Maker/" },
+      { name: "Procedural Distorter", what: "Scramble parts of a picture, then undo it exactly.", link: "/Procedural-Distorter/" },
+    ];
+    const $ = id => document.getElementById(id);
+    let key = null, items = [], sha = null, draft = null, busy = false, openFile = null, urls = [];
+    try { key = localStorage.getItem(KEY); } catch (_) {}
+
+    const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+    const say = (m, bad) => { $("status").textContent = m || ""; $("status").className = bad ? "bad" : ""; };
+    const show = id => { for (const x of ["lock", "home", "reader"]) $(x).hidden = x !== id; };
+    const enc = p => p.split("/").map(encodeURIComponent).join("/");
+
+    async function api(path, { method = "GET", body, raw } = {}) {
+      let r;
+      try {
+        r = await fetch(`https://api.github.com/repos/${REPO}${path}`, { method, cache: "no-store", body: body && JSON.stringify(body),
+          headers: { Authorization: "Bearer " + key, Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+      } catch (_) { throw Object.assign(new Error("GitHub can't be reached. Check your connection."), { status: 0 }); }
+      if (r.ok) return raw ? r.arrayBuffer() : r.json();
+      const m = r.status === 401 ? "GitHub didn't accept this key. It may have expired or been mistyped."
+        : r.status === 403 ? "GitHub refused. The key may be missing the \"Contents: Read and write\" permission, or GitHub may need a short break."
+        : r.status === 409 || r.status === 422 ? "This was changed somewhere else since you opened it. Reload the page, then make your change again."
+        : r.status === 404 ? "This key can't open the private repo." : `GitHub had a problem (${r.status}). Try again.`;
+      throw Object.assign(new Error(m), { status: r.status });
+    }
+    const b64 = buf => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); };
+    const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0)));
+
+    async function load() {
+      if (!key) { show("lock"); $("key").focus(); return; }
+      say("Opening…");
+      try {
+        await api("");                                     // tells a bad key apart from a list that doesn't exist yet
+        try { const f = await api(`/contents/${FOLDER}/list.json`); sha = f.sha; items = JSON.parse(unb64(f.content)).items || []; }
+        catch (e) { if (e.status !== 404) throw e; sha = null; items = STARTER.map(x => ({ ...x })); }
+        try { localStorage.setItem(KEY, key); } catch (_) {}
+        say(""); draft = null; show("home"); draw();
+      } catch (e) {
+        say(e.message, true);
+        if ([401, 404].includes(e.status)) { key = null; show("lock"); }   // the saved copy stays until a working key replaces it
+        else { show("home"); $("list").replaceChildren(); $("tools").replaceChildren(btn("Try again", load), btn("Use a different key", newKey, "link")); }
+      }
+    }
+    const btn = (t, f, c) => el("button", { type: "button", textContent: t, onclick: f, className: c || "" });
+    const newKey = () => { key = null; say(""); show("lock"); $("key").value = ""; $("key").focus(); };
+    const safeLink = s => { try { const u = new URL(s, location.origin + "/"); return /^https?:$/.test(u.protocol) ? u.href : null; } catch (_) { return null; } };
+
+    function draw() {
+      if (draft) return drawEdit();
+      $("list").replaceChildren(...items.map(x => {
+        const a = el("a", { href: x.file ? "#" : safeLink(x.link) || "#" }, el("span", { className: "name", textContent: x.name }), el("span", { className: "what", textContent: x.what || "" }));
+        if (x.file) a.onclick = e => { e.preventDefault(); read(x); };
+        return el("li", {}, a);
+      }));
+      $("tools").replaceChildren(btn("Edit this list", () => { draft = items.map(x => ({ ...x })); say(""); draw(); }), btn("Lock on this device", lock, "link"));
+    }
+    function lock() {
+      if (!confirm("Forget the key on this device? The Serpent Synth page uses the same key, so it will ask for it again too.")) return;
+      try { localStorage.removeItem(KEY); } catch (_) {}
+      items = []; $("list").replaceChildren(); newKey();
+    }
+    function drawEdit() {
+      const field = (x, k, label) => { const i = el("input", { value: x[k] || "", oninput: () => { x[k] = i.value; } }); return el("label", {}, label, i); };
+      const move = (i, d) => { const [x] = draft.splice(i, 1); draft.splice(i + d, 0, x); draw(); };
+      $("list").replaceChildren(...draft.map((x, i) => el("li", { className: "edit" },
+        field(x, "name", "Name"), field(x, "what", "Description"),
+        x.file ? el("p", { className: "file", textContent: "Document: " + (x.upload ? x.upload.name : x.file) }) : field(x, "link", "Address"),
+        el("div", { className: "row" },
+          Object.assign(btn("Move up", () => move(i, -1)), { disabled: !i }), Object.assign(btn("Move down", () => move(i, 1)), { disabled: i === draft.length - 1 }),
+          x.file ? btn("Replace document", () => pick(x)) : "", btn("Remove", () => { draft.splice(i, 1); draw(); })))));
+      $("tools").replaceChildren(
+        btn("Add a link", () => { draft.push({ name: "", what: "", link: "" }); draw(); $("list").lastChild.querySelector("input").focus(); }),
+        btn("Add a document", () => pick(null)), btn("Save", save), btn("Cancel", () => { draft = null; say(""); draw(); }, "link"));
+    }
+    function pick(target) {
+      const p = $("pick"); p.value = "";
+      p.onchange = () => {
+        const f = p.files[0]; if (!f) return;
+        if (f.size > 20e6) return say("That file is over 20 MB, which is too big to keep here.", true);
+        if (target) { target.upload = f; if (target.file.split(".").pop() !== clean(f.name).split(".").pop()) target.file = free(f.name); }
+        else draft.push({ name: f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "), what: "", file: free(f.name), upload: f });
+        say(""); draw();
+      };
+      p.click();
+    }
+    const clean = n => n.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^[.-]+/, "") || "document";
+    function free(n) {                                     // a file name nothing else in the list uses
+      const c = clean(n), used = new Set([...items, ...draft].map(x => x.file)), dot = c.lastIndexOf("."), a = dot > 0 ? c.slice(0, dot) : c, z = dot > 0 ? c.slice(dot) : "";
+      let r = c; for (let i = 2; used.has(r); i++) r = `${a}-${i}${z}`; return r;
+    }
+    async function put(path, buf, message, old) {
+      return (await api(`/contents/${enc(path)}`, { method: "PUT", body: { message, content: b64(buf), ...(old ? { sha: old } : {}) } })).content.sha;
+    }
+    async function save() {
+      if (busy) return;
+      for (const x of draft) {
+        x.name = (x.name || "").trim(); if (!x.name) return say("Everything in the list needs a name.", true);
+        if (!x.file) { x.link = (x.link || "").trim(); if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(x.link)) x.link = "https://" + x.link; if (!x.link || !safeLink(x.link)) return say(`"${x.name}" needs an address, like /VN-Maker/ or https://example.com.`, true); }
+      }
+      busy = true; $("home").querySelectorAll("button,input").forEach(b => b.disabled = true); say("Saving…");
+      try {
+        for (const x of draft) if (x.upload) {
+          say(`Saving ${x.upload.name}…`);
+          const path = `${FOLDER}/files/${x.file}`; let old = null;
+          try { old = (await api(`/contents/${enc(path)}`)).sha; } catch (e) { if (e.status !== 404) throw e; }
+          await put(path, await x.upload.arrayBuffer(), `Personal page: ${x.file}`, old); delete x.upload;
+        }
+        const next = draft.map(x => x.file ? { name: x.name, what: x.what || "", file: x.file } : { name: x.name, what: x.what || "", link: x.link });
+        sha = await put(`${FOLDER}/list.json`, new TextEncoder().encode(JSON.stringify({ items: next }, null, 2) + "\n"), "Personal page: update the list", sha);
+        items = next; draft = null; say("Saved."); draw();
+      } catch (e) { say("Not saved. " + e.message, true); draw(); }
+      finally { busy = false; }
+    }
+
+    // ---- reading a document ----
+    function inline(s, into) {                             // **bold**, *italic*, [words](address); everything else stays as text
+      const re = /\*\*(.+?)\*\*|\*(\S(?:.*?\S)?)\*|\[([^\]]+)\]\(([^)\s]+)\)/g; let m, at = 0;
+      while ((m = re.exec(s))) {
+        into.append(s.slice(at, m.index)); at = re.lastIndex;
+        if (m[1]) inline(m[1], into.appendChild(el("strong"))); else if (m[2]) inline(m[2], into.appendChild(el("em")));
+        else { const h = safeLink(m[4]); h ? into.append(el("a", { href: h, textContent: m[3], rel: "noopener" })) : into.append(m[3]); }
+      }
+      into.append(s.slice(at)); return into;
+    }
+    function markdown(t) {
+      const out = el("article"); let list = null, para = null;
+      const end = () => { list = para = null; };
+      for (const l of t.replace(/\r/g, "").split("\n")) {
+        let m;
+        if (!l.trim()) { end(); continue; }
+        if ((m = l.match(/^(#{1,6})\s+(.*)/))) { end(); out.append(inline(m[2], el("h" + Math.min(3, m[1].length)))); }
+        else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { end(); out.append(el("hr")); }
+        else if ((m = l.match(/^\s*(?:([-*+])|\d+[.)])\s+(.*)/))) { const tag = m[1] ? "UL" : "OL"; para = null; if (!list || list.tagName !== tag) out.append(list = el(tag)); list.append(inline(m[2], el("li"))); }
+        else if ((m = l.match(/^>\s?(.*)/))) { end(); out.append(inline(m[1], el("blockquote"))); }
+        else { list = null; if (para) para.append("\n"); else out.append(para = el("p", { className: "pre" })); inline(l, para); }
+      }
+      return out;
+    }
+    const TYPES = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", html: "text/html", htm: "text/html", txt: "text/plain", md: "text/markdown" };
+    async function read(x) {
+      if (busy) return; busy = true; say(`Opening ${x.name}…`);
+      try {
+        const buf = await api(`/contents/${enc(`${FOLDER}/files/${x.file}`)}`, { raw: true }), ext = x.file.split(".").pop().toLowerCase(), type = TYPES[ext] || "application/octet-stream";
+        const url = URL.createObjectURL(new Blob([buf], { type })); urls.push(url); openFile = { url, name: x.file };
+        let body;
+        if (ext === "md") body = markdown(new TextDecoder().decode(buf));
+        else if (ext === "txt") body = el("article", {}, el("p", { className: "pre", textContent: new TextDecoder().decode(buf) }));
+        else if (ext === "html" || ext === "htm") { body = el("iframe", { title: x.name, srcdoc: new TextDecoder().decode(buf) }); body.setAttribute("sandbox", "allow-scripts allow-popups"); }   // kept apart, so it can't reach the key
+        else if (type.startsWith("image/")) body = el("img", { src: url, alt: x.name, style: "max-width:100%;margin-top:1rem" });
+        else if (ext === "pdf" && navigator.pdfViewerEnabled) body = el("iframe", { title: x.name, src: url });
+        else body = el("p", { className: "lede", textContent: "This kind of file can't be shown here. Download it to open it." });
+        $("doc").replaceChildren(body); say(""); show("reader"); history.pushState({ doc: 1 }, ""); scrollTo(0, 0);
+      } catch (e) { say(e.status === 404 ? "That document isn't in the repo anymore." : e.message, true); }
+      finally { busy = false; }
+    }
+    $("back").onclick = () => history.back();
+    addEventListener("popstate", () => { if ($("reader").hidden) return; $("doc").replaceChildren(); urls.forEach(u => URL.revokeObjectURL(u)); urls = []; show("home"); });
+    $("save").onclick = () => el("a", { href: openFile.url, download: openFile.name }).click();
+    $("lock").onsubmit = e => { e.preventDefault(); const v = $("key").value.trim(); if (!v) return; key = v; $("key").value = ""; load(); };
+    load();
+  })();
+  </script>
+</body>
+</html>

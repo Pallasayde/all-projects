@@ -1,0 +1,2811 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Third Eye Idle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@font-face { font-family: "Patrick Hand"; font-weight: 400; font-display: swap; src: url("fonts/patrick-hand-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Patrick Hand"; font-weight: 400; font-display: swap; src: url("fonts/patrick-hand-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Nunito"; font-weight: 600; font-display: swap; src: url("fonts/nunito-latin-ext-600-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Nunito"; font-weight: 600; font-display: swap; src: url("fonts/nunito-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Nunito"; font-weight: 800; font-display: swap; src: url("fonts/nunito-latin-ext-800-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Nunito"; font-weight: 800; font-display: swap; src: url("fonts/nunito-latin-800-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Tiro Devanagari Sanskrit"; font-weight: 400; font-display: swap; src: url("fonts/tiro-devanagari-sanskrit-devanagari-400-normal.woff2") format("woff2"); unicode-range: U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09; }
+@font-face { font-family: "Tiro Devanagari Sanskrit"; font-weight: 400; font-display: swap; src: url("fonts/tiro-devanagari-sanskrit-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Tiro Devanagari Sanskrit"; font-weight: 400; font-display: swap; src: url("fonts/tiro-devanagari-sanskrit-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+/* Layout: one portrait phone screen. Flyover canvas fills it; prayer flags on top,
+   chakra bar left, currency tags right, world badge + exploration bar at the foot.
+   Deliberately single-theme: the game world sets its own colors per realm. */
+:root {
+  --ink: #1f1a22;          /* outline black, slightly plum */
+  --paper: #fbf8f1;        /* sheet + tag paper */
+  --paper-2: #efe9dc;
+  --muted: #6b6270;
+  --gold: #e9b949;         /* event glow / highlights */
+  --karma-bad: #b0413e;
+  --karma-good: #3f8f5b;
+  --sky: #9fd8d4;          /* realm-driven; JS updates */
+  --line: 3px;
+  --hand: "Patrick Hand", "Comic Sans MS", "Segoe Print", system-ui, sans-serif;
+  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --deva: "Tiro Devanagari Sanskrit", "Noto Sans Devanagari", "Mangal", serif;
+  --flag-red: #ff7f6e; --flag-green: #78f279; --flag-yellow: #fff77a; --flag-blue: #74bdfb; --flag-white: #ececec;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: #2b2630; color: var(--ink); font-family: var(--body); overflow: hidden;
+  padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px)); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+#app { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--sky);
+  user-select: none; -webkit-user-select: none; }
+#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---- prayer flags ---- */
+#flags { position: absolute; top: 0; left: 0; right: 0; height: 104px; padding: 10px 12px 0; }
+#flags svg.string { position: absolute; left: 0; top: 0; width: 100%; height: 40px; pointer-events: none; }
+.flagrow { position: relative; display: flex; justify-content: space-between; padding: 14px 8px 0; gap: 6px; }
+.flag { position: relative; width: 17%; aspect-ratio: 1 / 1.05; max-width: 72px; border: var(--line) solid var(--ink);
+  border-radius: 4px 6px 5px 3px; display: grid; place-items: center; padding: 0;
+  font-family: var(--deva); font-size: clamp(17px, 5vw, 24px); line-height: 1; transition: transform .15s; transform-origin: top center; }
+.flag:nth-child(1) { background: var(--flag-red); transform: rotate(-3deg); }
+.flag:nth-child(2) { background: var(--flag-green); transform: rotate(1.5deg); }
+.flag:nth-child(3) { background: var(--flag-yellow); transform: rotate(-1deg); }
+.flag:nth-child(4) { background: var(--flag-blue); transform: rotate(2.5deg); }
+.flag:nth-child(5) { background: var(--flag-white); transform: rotate(-2deg); }
+.flag:active { transform: rotate(0) scale(.95); }
+.flag .dot { position: absolute; top: -9px; right: -9px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--gold); border: 2.5px solid var(--ink); display: none; }
+.flag.can .dot { display: block; }
+.flag .stat { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font: 13px/1 var(--hand);
+  white-space: nowrap; background: rgba(251,248,241,.85); padding: 2px 5px 1px; border-radius: 6px; }
+
+/* ---- side columns ---- */
+#chakras { position: absolute; left: 14px; top: 150px; bottom: 112px; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#bar { flex: 1; width: 52px; max-height: 420px; border: var(--line) solid var(--ink); border-radius: 10px 12px 9px 11px; background: var(--paper);
+  display: flex; flex-direction: column-reverse; overflow: hidden; padding: 0; }
+.sq { position: relative; flex: 1; border-top: 2.5px solid var(--ink); background: color-mix(in srgb, var(--c) 18%, #fff); }
+.sq:last-child { border-top: 0; }
+.sq i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--c); height: 0%; }
+.sq b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 15px/1 var(--deva); color: rgba(31,26,34,.55); }
+.sq.full b { color: rgba(255,255,255,.95); }
+.sq.cur { box-shadow: inset 0 0 0 2px var(--gold); }
+#bar.ready { animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 5px rgba(233,185,73,.55); } }
+.cap { font: 14px/1.05 var(--hand); text-align: center; background: rgba(251,248,241,.9); border: 2px solid var(--ink); border-radius: 8px; padding: 3px 4px 2px; width: 72px; }
+
+#tags { position: absolute; right: 10px; top: 150px; bottom: 112px; width: 84px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; align-items: center; }
+.tag { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; background: none; border: 0; }
+.tag .gem { width: 50px; height: 50px; transform: rotate(45deg); border: var(--line) solid var(--ink); border-radius: 7px; background: var(--g);
+  display: grid; place-items: center; margin: 6px 0 4px; }
+.tag .gem span { transform: rotate(-45deg); font: 26px/1 var(--hand); }
+.tag .gem span.dev { font: 22px/1 var(--deva); }
+.tag .val { font: 800 13px/1.1 var(--body); background: rgba(251,248,241,.92); border: 2px solid var(--ink); border-radius: 7px; padding: 2px 6px; min-width: 64px; text-align: center; }
+.tag.locked { opacity: .45; }
+.tag.locked .val { font-weight: 600; }
+.tag .dot { position: absolute; top: 0; right: 6px; width: 15px; height: 15px; border-radius: 50%; background: var(--gold); border: 2.5px solid var(--ink); display: none; }
+.tag.can .dot { display: block; }
+#rebirth { flex: none; width: 62px; height: 62px; border-radius: 50%; border: var(--line) solid var(--ink); background: #f3e3ff; position: relative; padding: 0; display: grid; place-items: center; }
+#rebirth svg { width: 32px; height: 32px; margin-top: -10px; }
+#rebirth span { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 800 11px/1 var(--body); background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; padding: 2px 4px; }
+#t-karma .val.bad { color: var(--karma-bad); }
+#t-karma .val.good { color: var(--karma-good); }
+
+/* ---- foot ---- */
+#foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 14px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; }
+#badge { flex: none; width: 76px; height: 76px; border-radius: 50%; border: var(--line) solid var(--ink); background: var(--paper); position: relative; overflow: hidden; padding: 0; }
+#badge canvas { width: 100%; height: 100%; display: block; }
+#badge .n { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); font: 800 12px/1 var(--body); background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; padding: 1px 4px; }
+#explore { flex: 1; min-width: 0; }
+#wname { font: 20px/1 var(--hand); display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
+#wname small { font: 800 12px/1.6 var(--body); }
+#track { position: relative; height: 26px; border: var(--line) solid var(--ink); border-radius: 13px; background: #4c5a68; overflow: hidden; }
+#track i { position: absolute; inset: 0 auto 0 0; width: 0%; background: repeating-linear-gradient(-45deg, #8fd0c3 0 8px, #7cc2b5 8px 16px); border-right: 2.5px solid var(--ink); }
+#track span { position: absolute; inset: 0; display: grid; place-items: center; font: 800 12px/1 var(--body); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+#gate { font: 13px/1.2 var(--hand); color: var(--karma-bad); margin-top: 3px; background: rgba(251,248,241,.9); border-radius: 6px; padding: 1px 6px; }
+
+/* ---- events ---- */
+#events { position: absolute; inset: 0; pointer-events: none; }
+.ev { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; border: var(--line) solid var(--ink);
+  background: radial-gradient(circle at 40% 35%, #fff6cf, var(--gold) 70%); pointer-events: auto; display: grid; place-items: center; padding: 0;
+  box-shadow: 0 0 0 6px rgba(233,185,73,.35), 0 0 22px 8px rgba(255,236,170,.6); }
+.ev svg { width: 34px; height: 34px; }
+
+/* ---- top-right test button + toast ---- */
+#testbtn { position: absolute; right: 10px; top: 118px; font: 15px/1 var(--hand); background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; padding: 5px 8px 3px; }
+#speedtag { position: absolute; left: 14px; top: 118px; font: 800 12px/1 var(--body); background: var(--ink); color: var(--paper); border-radius: 6px; padding: 4px 6px; }
+#toast { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); max-width: 74%; text-align: center; font: 18px/1.15 var(--hand);
+  background: var(--paper); border: var(--line) solid var(--ink); border-radius: 12px; padding: 8px 12px 6px; transition: opacity .3s; pointer-events: none; }
+
+/* ---- sheets ---- */
+#scrim { position: absolute; inset: 0; background: rgba(31,26,34,.45); }
+.sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 82%; display: flex; flex-direction: column; background: var(--paper);
+  border: var(--line) solid var(--ink); border-radius: 18px 20px 16px 18px; margin-bottom: env(safe-area-inset-bottom, 0px); }
+.sheet header { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; border-bottom: 2px dashed rgba(31,26,34,.25); }
+.sheet header h2 { margin: 0; font: 26px/1 var(--hand); flex: 1; }
+.sheet header .x { width: 36px; height: 36px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper-2); font: 22px/1 var(--hand); }
+.sheet .body { overflow-y: auto; padding: 10px 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.sheet p { margin: 0; line-height: 1.4; }
+.lead { color: var(--muted); font-size: 14px; }
+
+.tabs { display: flex; gap: 6px; padding: 10px 14px 0; }
+.tabs button { flex: 1; height: 40px; border: 2.5px solid var(--ink); border-radius: 8px 8px 0 0; font: 20px/1 var(--deva); padding: 0; opacity: .55; }
+.tabs button[aria-selected="true"] { opacity: 1; transform: translateY(2px); }
+
+.up { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; }
+.up h3 { margin: 0; font: 21px/1 var(--hand); }
+.up .eff { font-size: 13px; color: var(--muted); grid-column: 1; }
+.up .lv { font: 800 12px/1 var(--body); color: var(--muted); }
+.up .btns { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.buy { border: 2.5px solid var(--ink); border-radius: 10px; background: var(--gold); padding: 6px 10px; font: 800 14px/1.1 var(--body); min-width: 96px; }
+.buy small { display: block; font-weight: 600; font-size: 11px; }
+.buy:disabled { background: var(--paper-2); color: var(--muted); cursor: default; }
+.buy.ghost { background: var(--paper); font-size: 12px; padding: 4px 8px; }
+
+table.kt { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.kt th, table.kt td { text-align: right; padding: 6px 4px; border-bottom: 1.5px solid rgba(31,26,34,.15); }
+table.kt th:first-child, table.kt td:first-child { text-align: left; }
+table.kt th { font: 16px/1 var(--hand); color: var(--muted); font-weight: 400; }
+table.kt tfoot td { font-weight: 800; border-bottom: 0; }
+.bad { color: var(--karma-bad); } .good { color: var(--karma-good); }
+.note { font: 16px/1.25 var(--hand); background: #fff6d6; border: 2px dashed #c9a33c; border-radius: 10px; padding: 8px 10px; }
+
+.story { font: 22px/1.25 var(--hand); }
+.big { width: 100%; padding: 14px; font-size: 17px; }
+
+/* test tools */
+.grp { display: flex; flex-direction: column; gap: 6px; }
+.grp h4 { margin: 0; font: 19px/1 var(--hand); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { border: 2px solid var(--ink); border-radius: 8px; background: #fff; padding: 6px 10px; font: 800 13px/1 var(--body); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.log { font: 13px/1.4 var(--body); max-height: 180px; overflow-y: auto; background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 6px 10px; margin: 0; list-style: none; }
+.log li { display: flex; gap: 10px; } .log li span { color: var(--muted); min-width: 64px; font-variant-numeric: tabular-nums; }
+textarea { width: 100%; min-height: 70px; font: 12px/1.3 ui-monospace, monospace; border: 2px solid var(--ink); border-radius: 8px; padding: 6px; }
+label.inl { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+input[type=range] { flex: 1; accent-color: var(--ink); }
+
+/* chakra bar extras */
+.cap.boost { font-size: 13px; background: #fff6d6; }
+#bar { position: relative; }
+#laps { position: absolute; top: -12px; right: -14px; z-index: 2; font: 800 11px/1 var(--body); background: var(--ink); color: var(--paper); border-radius: 8px; padding: 3px 5px; }
+
+/* full screens: trees */
+.screen { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse at 50% 85%, #fff8e6 0%, #f2e6cc 45%, #d9cfe8 100%); }
+.screen.night { background: radial-gradient(circle at 50% 45%, #1c1830 0%, #0b0913 70%); color: #e9fbff; }
+.sbar { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 8px; }
+.sbar .wallet { flex: 1; display: flex; gap: 14px; justify-content: center; font: 22px/1 var(--hand); }
+.sbar .x { width: 38px; height: 38px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); font: 22px/1 var(--hand); color: var(--ink); }
+.pill { border: 2px solid var(--ink); border-radius: 18px; background: var(--paper); color: var(--ink); padding: 6px 12px 5px; font: 18px/1 var(--hand); }
+.night .pill { border-color: #bdf3ff; background: #1c1830; color: #e9fbff; }
+.night .x { border-color: #bdf3ff; background: #1c1830; color: #e9fbff; }
+.scroll { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; -webkit-overflow-scrolling: touch; }
+.scroll.center { display: grid; place-items: center; }
+.scroll svg { display: block; width: 100%; height: auto; }
+#lotusSvg { max-width: 460px; }
+.sfoot { padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.sfoot .hint { margin: 0; text-align: center; font: 16px/1.2 var(--hand); color: var(--muted); }
+.night .sfoot .hint { color: #a9c6cc; }
+.row2 { display: flex; gap: 8px; align-items: center; } .row2 .big { flex: 1; }
+.card { background: var(--paper); color: var(--ink); border: var(--line) solid var(--ink); border-radius: 14px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+.card h3 { margin: 0; font: 22px/1 var(--hand); }
+.card .k { font-size: 12px; color: var(--muted); }
+.card .d { grid-column: 1 / -1; font-size: 14px; }
+.card .e { grid-column: 1 / -1; font: 800 14px/1.2 var(--body); }
+.card .why { grid-column: 1 / -1; font: 15px/1.2 var(--hand); color: #8a5a00; }
+.card .btns { grid-column: 1 / -1; display: flex; gap: 8px; } .card .btns .buy { flex: 1; }
+svg .node { cursor: pointer; }
+svg .node:focus-visible { outline: none; }
+svg .node:focus-visible circle.body { stroke: var(--gold); stroke-width: 5; }
+
+#ascendFx { position: absolute; inset: 0; z-index: 40; pointer-events: none; background: linear-gradient(#0b0913 0%, transparent 60%); opacity: 0; animation: fxbg 2.6s ease-in forwards; }
+#ascendFx .orb { position: absolute; left: 50%; bottom: 30%; width: 46px; height: 46px; margin-left: -23px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fff6c8 45%, rgba(255,230,150,0) 72%); box-shadow: 0 0 40px 18px rgba(255,240,190,.8); animation: rise 2.6s cubic-bezier(.5,0,.8,.4) forwards; }
+@keyframes rise { to { transform: translateY(-120vh) scale(.6); } }
+@keyframes fxbg { 60% { opacity: .2; } 100% { opacity: 1; } }
+.bloom { animation: bloom 2.2s cubic-bezier(.2,.8,.2,1) both; transform-origin: 200px 200px; }
+@keyframes bloom { from { transform: rotate(-120deg) scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
+.req { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.req li::before { content: "○ "; } .req li.ok::before { content: "● "; color: var(--karma-good); }
+.ascend { background: #d9c9f3; }
+
+@media (prefers-reduced-motion: reduce) { #bar.ready { animation: none; } .bloom, #ascendFx .orb, #ascendFx { animation-duration: .01s; } }
+@media (max-height: 640px) { #chakras, #tags { top: 140px; bottom: 104px; } .tag .gem { width: 40px; height: 40px; } #tags { gap: 4px; } }
+</style>
+</head><body>
+<div id="app">
+  <canvas id="world" aria-hidden="true"></canvas>
+
+  <div id="flags">
+    <svg class="string" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M2 8 Q50 22 98 6" fill="none" stroke="#1f1a22" stroke-width="0.9" vector-effect="non-scaling-stroke" style="stroke-width:3px"/></svg>
+    <div class="flagrow" id="flagrow"></div>
+  </div>
+
+  <span id="speedtag" hidden></span>
+  <button id="testbtn" type="button">Test tools</button>
+
+  <div id="chakras">
+    <button id="bar" type="button" aria-label="Chakra bar: tap to spend Prajna"></button>
+    <div class="cap num" id="barcap">—</div>
+    <div class="cap num boost" id="barboost" title="Bar fill boost to Dharma and Prajna">×1</div>
+  </div>
+
+  <div id="tags">
+    <button class="tag" id="t-dharma" type="button" style="--g:#b8b8b8" aria-label="Dharma"><div class="gem"><span>☸</span></div><div class="val num">0</div></button>
+    <button class="tag" id="t-prajna" type="button" style="--g:#f6e7c1" aria-label="Prajna"><div class="gem"><span class="dev">प्र</span></div><div class="val num">0</div></button>
+    <button class="tag" id="t-shakti" type="button" style="--g:#c9a861" aria-label="Shakti tree"><div class="gem"><span>♥</span></div><div class="val num">0</div></button>
+    <button class="tag" id="t-siddhi" type="button" style="--g:#f2dfaa" aria-label="Siddhi tree"><div class="gem"><span>Ψ</span></div><div class="val num">0</div></button>
+    <button class="tag" id="t-karma" type="button" style="--g:#a5876b" aria-label="Karma"><div class="gem"><span>⌘</span></div><div class="val num">0</div></button>
+  </div>
+
+  <div id="events"></div>
+
+  <div id="foot">
+    <button id="badge" type="button" aria-label="World info"><canvas id="badgecv" width="152" height="152"></canvas><span class="n num" id="badgen" hidden></span></button>
+    <div id="explore">
+      <div id="wname"><span id="wtitle">Earth</span><small class="num" id="wrate"></small></div>
+      <div id="track"><i id="trackfill"></i><span class="num" id="tracktxt">0%</span></div>
+      <div id="gate" hidden>Divine realms need Karma ≥ 0</div>
+    </div>
+    <button id="rebirth" type="button" aria-label="Reincarnate"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M30 13a12 12 0 1 0 2 11" fill="none" stroke="#1f1a22" stroke-width="3.2" stroke-linecap="round"/><path d="M24 12l7 1 1-7" fill="none" stroke="#1f1a22" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="num" id="rebirthv"></span></button>
+  </div>
+
+  <!-- Between-lives trees -->
+  <section id="tree" class="screen" hidden aria-label="Shakti and Siddhi tree">
+    <header class="sbar">
+      <button class="pill" type="button" id="toLotus" hidden>↑ Lotus</button>
+      <div class="wallet num"><span>♥ <b id="trShakti">0</b></span><span>Ψ <b id="trSiddhi">0</b></span></div>
+      <button class="x" type="button" id="treeClose" aria-label="Close">×</button>
+    </header>
+    <div class="scroll" id="treeScroll"><svg id="treeSvg" viewBox="0 0 360 1000" role="img" aria-label="Wheel of Shakti upgrades with the chakra spine of Siddhi upgrades rising from it"></svg></div>
+    <footer class="sfoot">
+      <div class="card" id="treeCard" hidden></div>
+      <p class="hint" id="treeHint"></p>
+      <button class="buy big" type="button" id="treeNext" hidden>Next life</button>
+    </footer>
+  </section>
+  <section id="lotus" class="screen night" hidden aria-label="Karma lotus">
+    <header class="sbar">
+      <div class="wallet num"><span>⌘ <b id="loKarma">0</b></span></div>
+      <button class="x" type="button" id="lotusClose" aria-label="Close">×</button>
+    </header>
+    <div class="scroll center"><svg id="lotusSvg" viewBox="0 0 400 400" role="img" aria-label="Lotus of Karma upgrades on five clockwise and eight counter-clockwise spirals"></svg></div>
+    <footer class="sfoot">
+      <div class="card" id="lotusCard" hidden></div>
+      <p class="hint" id="lotusHint"></p>
+      <div class="row2"><button class="pill" type="button" id="toWheel">↓ Wheel</button><button class="buy big" type="button" id="lotusNext" hidden>Next life</button></div>
+    </footer>
+  </section>
+  <div id="ascendFx" hidden><div class="orb"></div></div>
+
+  <div id="toast" style="opacity:0"></div>
+  <div id="scrim" hidden></div>
+  <section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheettitle">
+    <header><h2 id="sheettitle"></h2><button class="x" type="button" id="sheetx" aria-label="Close">×</button></header>
+    <div id="sheettabs"></div>
+    <div class="body" id="sheetbody"></div>
+  </section>
+</div>
+<script type="application/json" id="balance">
+{
+ "version": 3,
+ "exploration": {
+  "baseSpeed": 4,
+  "dharmaPerM2": 0.125,
+  "offlineRateBase": 0.25,
+  "eventSpeedExponent": 0.5
+ },
+ "worlds": {
+  "baseSize": 12000000.0,
+  "realms": [
+   {
+    "id": "earth",
+    "name": "Earth",
+    "count": 1,
+    "sizeGrowth": 1,
+    "multGrowth": 1
+   },
+   {
+    "id": "space",
+    "name": "Space",
+    "count": 9,
+    "sizeGrowth": 2.5,
+    "multGrowth": 3
+   },
+   {
+    "id": "astral",
+    "name": "Astral",
+    "count": 99,
+    "sizeGrowth": 1.5,
+    "multGrowth": 1.6
+   },
+   {
+    "id": "divine",
+    "name": "Divine",
+    "count": 999,
+    "sizeGrowth": 1.15,
+    "multGrowth": 1.2,
+    "requiresKarma": 0
+   }
+  ]
+ },
+ "events": {
+  "baseInterval": 10,
+  "basePrajna": 4,
+  "travelSeconds": 5.5,
+  "defaultCatchRate": 0.8
+ },
+ "karma": {
+  "lossPerM2": 100000.0,
+  "lossPerPrajna": 2500
+ },
+ "chakras": [
+  {
+   "name": "Root",
+   "sanskrit": "Muladhara",
+   "cost": 1800
+  },
+  {
+   "name": "Sacral",
+   "sanskrit": "Svadhisthana",
+   "cost": 216000
+  },
+  {
+   "name": "Solar Plexus",
+   "sanskrit": "Manipura",
+   "cost": 25920000
+  },
+  {
+   "name": "Heart",
+   "sanskrit": "Anahata",
+   "cost": 3110400000
+  },
+  {
+   "name": "Throat",
+   "sanskrit": "Vishuddha",
+   "cost": 373248000000
+  },
+  {
+   "name": "Third Eye",
+   "sanskrit": "Ajna",
+   "cost": 44789760000000
+  },
+  {
+   "name": "Crown",
+   "sanskrit": "Sahasrara",
+   "cost": 5374771200000000
+  }
+ ],
+ "bar": {
+  "fillBoostPerSquare": 1.3,
+  "lapBoost": 1,
+  "lapCostMult": 1000000.0,
+  "lapSiddhiMult": 3
+ },
+ "reincarnation": {
+  "shaktiScale": 1,
+  "shaktiExponent": 0.3,
+  "siddhiPerChakra": [
+   1,
+   2,
+   4,
+   8,
+   16,
+   32,
+   64
+  ]
+ },
+ "shops": [
+  {
+   "id": "red",
+   "stat": "passion",
+   "statName": "Passion",
+   "syllable": "ह्रीः",
+   "effect": "Prajna per observation",
+   "upgrades": [
+    {
+     "id": "passion1",
+     "name": "Open Heart",
+     "add": 0.25,
+     "baseCost": 8,
+     "growth": 1.5
+    }
+   ]
+  },
+  {
+   "id": "green",
+   "stat": "volition",
+   "statName": "Volition",
+   "syllable": "अ",
+   "effect": "Exploration speed and how often events appear",
+   "upgrades": [
+    {
+     "id": "volition1",
+     "name": "Light Body",
+     "add": 0.2,
+     "baseCost": 5,
+     "growth": 1.45
+    }
+   ]
+  },
+  {
+   "id": "yellow",
+   "stat": "sensation",
+   "statName": "Sensation",
+   "syllable": "त्रं",
+   "effect": "How much each Prajna fills the chakra bar",
+   "upgrades": [
+    {
+     "id": "sensation1",
+     "name": "Subtle Senses",
+     "add": 0.25,
+     "baseCost": 12,
+     "growth": 1.55
+    },
+    {
+     "id": "shaktiConv1",
+     "name": "Fertile Ground",
+     "affects": "shaktiConv",
+     "add": 0.2,
+     "baseCost": 150,
+     "growth": 3.5,
+     "desc": "Shakti at your next reincarnation"
+    }
+   ]
+  },
+  {
+   "id": "blue",
+   "stat": "perception",
+   "statName": "Perception",
+   "syllable": "हूँ",
+   "effect": "Dharma earned per m² explored",
+   "upgrades": [
+    {
+     "id": "perception1",
+     "name": "Clear Sight",
+     "add": 0.25,
+     "baseCost": 6,
+     "growth": 1.45
+    },
+    {
+     "id": "siddhiConv1",
+     "name": "Clear Seeing",
+     "affects": "siddhiConv",
+     "add": 0.2,
+     "baseCost": 200,
+     "growth": 3.5,
+     "desc": "Siddhi at your next reincarnation"
+    }
+   ]
+  },
+  {
+   "id": "white",
+   "stat": "selflessness",
+   "statName": "Selflessness",
+   "syllable": "ॐ",
+   "effect": "Divides the Karma you lose",
+   "upgrades": [
+    {
+     "id": "selfless1",
+     "name": "Quiet Ego",
+     "add": 0.02,
+     "baseCost": 30,
+     "growth": 1.6
+    }
+   ]
+  }
+ ],
+ "shaktiTree": [
+  {
+   "id": "w_hub",
+   "pos": "hub",
+   "name": "Stillness",
+   "kind": "offlineRate",
+   "add": 0.075,
+   "max": 10,
+   "baseCost": 2,
+   "growth": 2.2,
+   "desc": "Offline gains, as a share of your online rate"
+  },
+  {
+   "id": "w_passion",
+   "pos": "w",
+   "ring": 1,
+   "name": "Great Passion",
+   "kind": "statMult",
+   "stat": "passion",
+   "mult": 2,
+   "max": 5,
+   "baseCost": 1,
+   "growth": 4.5,
+   "color": "#e0523f",
+   "desc": "Multiplies Passion"
+  },
+  {
+   "id": "w_passion2",
+   "pos": "w",
+   "ring": 2,
+   "name": "Passion Flag",
+   "kind": "flagBoost",
+   "target": "passion1",
+   "add": 0.05,
+   "baseCost": 10,
+   "growth": 2.5,
+   "color": "#e0523f",
+   "desc": "Extra Passion from each flag level"
+  },
+  {
+   "id": "w_volition",
+   "pos": "sw",
+   "ring": 1,
+   "name": "Great Volition",
+   "kind": "statMult",
+   "stat": "volition",
+   "mult": 2,
+   "max": 5,
+   "baseCost": 1,
+   "growth": 4.5,
+   "color": "#5ad62a",
+   "desc": "Multiplies Volition"
+  },
+  {
+   "id": "w_volition2",
+   "pos": "sw",
+   "ring": 2,
+   "name": "Volition Flag",
+   "kind": "flagBoost",
+   "target": "volition1",
+   "add": 0.05,
+   "baseCost": 10,
+   "growth": 2.5,
+   "color": "#5ad62a",
+   "desc": "Extra Volition from each flag level"
+  },
+  {
+   "id": "w_sensation",
+   "pos": "s",
+   "ring": 1,
+   "name": "Great Sensation",
+   "kind": "statMult",
+   "stat": "sensation",
+   "mult": 2,
+   "max": 5,
+   "baseCost": 1,
+   "growth": 4.5,
+   "color": "#e2dd2b",
+   "desc": "Multiplies Sensation"
+  },
+  {
+   "id": "w_sensation2",
+   "pos": "s",
+   "ring": 2,
+   "name": "Sensation Flag",
+   "kind": "flagBoost",
+   "target": "sensation1",
+   "add": 0.05,
+   "baseCost": 10,
+   "growth": 2.5,
+   "color": "#e2dd2b",
+   "desc": "Extra Sensation from each flag level"
+  },
+  {
+   "id": "w_perception",
+   "pos": "se",
+   "ring": 1,
+   "name": "Great Perception",
+   "kind": "statMult",
+   "stat": "perception",
+   "mult": 2,
+   "max": 5,
+   "baseCost": 1,
+   "growth": 4.5,
+   "color": "#239fdc",
+   "desc": "Multiplies Perception"
+  },
+  {
+   "id": "w_perception2",
+   "pos": "se",
+   "ring": 2,
+   "name": "Perception Flag",
+   "kind": "flagBoost",
+   "target": "perception1",
+   "add": 0.05,
+   "baseCost": 10,
+   "growth": 2.5,
+   "color": "#239fdc",
+   "desc": "Extra Perception from each flag level"
+  },
+  {
+   "id": "w_selflessness",
+   "pos": "e",
+   "ring": 1,
+   "name": "Deep Selflessness",
+   "kind": "selflessAdd",
+   "add": 0.5,
+   "max": 5,
+   "baseCost": 2,
+   "growth": 4.5,
+   "color": "#c4c4c4",
+   "desc": "Selflessness, which divides Karma losses"
+  },
+  {
+   "id": "w_selflessness2",
+   "pos": "e",
+   "ring": 2,
+   "name": "Humble Flag",
+   "kind": "flagBoost",
+   "target": "selfless1",
+   "add": 0.005,
+   "baseCost": 20,
+   "growth": 2.5,
+   "color": "#c4c4c4",
+   "desc": "Extra Selflessness from each white-flag level"
+  },
+  {
+   "id": "w_fertile",
+   "pos": "nw",
+   "ring": 1,
+   "name": "Fertile Ground",
+   "kind": "shaktiConv",
+   "mult": 1.25,
+   "max": 5,
+   "baseCost": 3,
+   "growth": 4,
+   "color": "#a7a11d",
+   "desc": "Shakti from unspent Prajna"
+  },
+  {
+   "id": "w_fertile2",
+   "pos": "nw",
+   "ring": 2,
+   "name": "Fertile Flag",
+   "kind": "flagBoost",
+   "target": "shaktiConv1",
+   "add": 0.05,
+   "baseCost": 25,
+   "growth": 2.6,
+   "color": "#a7a11d",
+   "desc": "Extra Shakti from each yellow-flag Fertile Ground level"
+  },
+  {
+   "id": "w_clear",
+   "pos": "ne",
+   "ring": 1,
+   "name": "Clear Seeing",
+   "kind": "siddhiConvAll",
+   "mult": 1.25,
+   "max": 5,
+   "baseCost": 3,
+   "growth": 4,
+   "color": "#1d77a8",
+   "desc": "Siddhi from every chakra"
+  },
+  {
+   "id": "w_clear2",
+   "pos": "ne",
+   "ring": 2,
+   "name": "Seeing Flag",
+   "kind": "flagBoost",
+   "target": "siddhiConv1",
+   "add": 0.05,
+   "baseCost": 25,
+   "growth": 2.6,
+   "color": "#1d77a8",
+   "desc": "Extra Siddhi from each blue-flag Clear Seeing level"
+  }
+ ],
+ "siddhiTree": [
+  {
+   "id": "sp_c0",
+   "row": 0,
+   "slot": "c",
+   "name": "Root Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Root chakra",
+   "chakra": 0,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 2,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c1",
+   "row": 1,
+   "slot": "c",
+   "name": "Sacral Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Sacral chakra",
+   "chakra": 1,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 4,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c2",
+   "row": 2,
+   "slot": "c",
+   "name": "Solar Plexus Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Solar Plexus chakra",
+   "chakra": 2,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 6,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c3",
+   "row": 3,
+   "slot": "c",
+   "name": "Heart Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Heart chakra",
+   "chakra": 3,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 8,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c4",
+   "row": 4,
+   "slot": "c",
+   "name": "Throat Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Throat chakra",
+   "chakra": 4,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 10,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c5",
+   "row": 5,
+   "slot": "c",
+   "name": "Third Eye Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Third Eye chakra",
+   "chakra": 5,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 12,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c6",
+   "row": 6,
+   "slot": "c",
+   "name": "Crown Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Crown chakra",
+   "chakra": 6,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 14,
+   "growth": 2.6
+  },
+  {
+   "id": "l_dream",
+   "row": 0,
+   "slot": "lt",
+   "name": "Dream Witness",
+   "kind": "offlinePrajna",
+   "desc": "Observe events while away, as a share of your online rate",
+   "add": 0.05,
+   "max": 10,
+   "baseCost": 3,
+   "growth": 2.2
+  },
+  {
+   "id": "r_pace",
+   "row": 0,
+   "slot": "rt",
+   "name": "Pilgrim's Pace",
+   "kind": "dharmaOnline",
+   "desc": "Dharma while playing",
+   "mult": 1.3,
+   "max": 5,
+   "baseCost": 2,
+   "growth": 2.2
+  },
+  {
+   "id": "kl_rest",
+   "row": 0,
+   "slot": "lb",
+   "name": "Rest",
+   "kind": "karmaOffline",
+   "desc": "Karma per minute away",
+   "value": 200,
+   "valueMult": 2,
+   "baseCost": 1,
+   "growth": 2
+  },
+  {
+   "id": "kr_presence",
+   "row": 0,
+   "slot": "rb",
+   "name": "Presence",
+   "kind": "karmaOnline",
+   "desc": "Karma per minute playing",
+   "value": 2000,
+   "valueMult": 2,
+   "baseCost": 1,
+   "growth": 2
+  },
+  {
+   "id": "l_inherit",
+   "row": 1,
+   "slot": "lt",
+   "name": "Inheritance",
+   "kind": "startDharma",
+   "desc": "Dharma at the start of each life",
+   "value": 200,
+   "valueMult": 6,
+   "max": 5,
+   "baseCost": 4,
+   "growth": 2.5
+  },
+  {
+   "id": "r_twin",
+   "row": 1,
+   "slot": "rt",
+   "name": "Twin Visions",
+   "kind": "doubleEvent",
+   "desc": "Chance an observed event counts twice",
+   "add": 0.08,
+   "max": 5,
+   "baseCost": 4,
+   "growth": 2.5
+  },
+  {
+   "id": "kl_devotion",
+   "row": 1,
+   "slot": "lb",
+   "name": "Devotion",
+   "kind": "karmaChakra",
+   "desc": "Karma per chakra square filled",
+   "value": 100000.0,
+   "valueMult": 3,
+   "baseCost": 3,
+   "growth": 2.2
+  },
+  {
+   "id": "kr_kind",
+   "row": 1,
+   "slot": "rb",
+   "name": "Kindness",
+   "kind": "karmaObs",
+   "desc": "Karma per event observed",
+   "value": 500,
+   "valueMult": 2,
+   "baseCost": 3,
+   "growth": 2
+  },
+  {
+   "id": "l_gift",
+   "row": 2,
+   "slot": "lt",
+   "name": "Pilgrim's Gift",
+   "kind": "worldGift",
+   "desc": "Prajna when you finish exploring a world, in events' worth",
+   "value": 5,
+   "valueMult": 2,
+   "max": 5,
+   "baseCost": 6,
+   "growth": 2.5
+  },
+  {
+   "id": "r_eager",
+   "row": 2,
+   "slot": "rt",
+   "name": "Eager Eye",
+   "kind": "eventRate",
+   "desc": "How often events appear",
+   "mult": 1.1,
+   "max": 5,
+   "baseCost": 6,
+   "growth": 2.5
+  },
+  {
+   "id": "kl_rest2",
+   "row": 2,
+   "slot": "lb",
+   "name": "Deep Rest",
+   "kind": "karmaOffline",
+   "desc": "Karma per minute away",
+   "value": 50000.0,
+   "valueMult": 2,
+   "baseCost": 8,
+   "growth": 2.2
+  },
+  {
+   "id": "kr_kind2",
+   "row": 2,
+   "slot": "rb",
+   "name": "Great Kindness",
+   "kind": "karmaObs",
+   "desc": "Karma per event observed",
+   "value": 100000.0,
+   "valueMult": 2,
+   "baseCost": 8,
+   "growth": 2.2
+  },
+  {
+   "id": "l_kindle",
+   "row": 3,
+   "slot": "lt",
+   "name": "Kindled Shakti",
+   "kind": "shaktiConv",
+   "desc": "Shakti from unspent Prajna",
+   "mult": 1.2,
+   "max": 5,
+   "baseCost": 10,
+   "growth": 3
+  },
+  {
+   "id": "r_momentum",
+   "row": 3,
+   "slot": "rt",
+   "name": "Momentum",
+   "kind": "momentum",
+   "desc": "Prajna per event, for each full chakra square this life",
+   "add": 0.05,
+   "max": 5,
+   "baseCost": 10,
+   "growth": 3
+  },
+  {
+   "id": "kl_effort",
+   "row": 3,
+   "slot": "lb",
+   "name": "Right Effort",
+   "kind": "karmaM2",
+   "desc": "Karma per m² explored",
+   "value": 20,
+   "valueMult": 1.6,
+   "baseCost": 12,
+   "growth": 2.8
+  },
+  {
+   "id": "kr_mind",
+   "row": 3,
+   "slot": "rb",
+   "name": "Right Mindfulness",
+   "kind": "karmaPrajna",
+   "desc": "Karma per Prajna gained",
+   "value": 0.5,
+   "valueMult": 1.6,
+   "baseCost": 12,
+   "growth": 2.8
+  },
+  {
+   "id": "l_roots",
+   "row": 4,
+   "slot": "lt",
+   "name": "Deep Roots",
+   "kind": "deepRoots",
+   "desc": "How strongly each world multiplies Dharma",
+   "add": 0.04,
+   "max": 5,
+   "baseCost": 16,
+   "growth": 3
+  },
+  {
+   "id": "r_open",
+   "row": 4,
+   "slot": "rt",
+   "name": "Open Hand",
+   "kind": "prajnaMult",
+   "desc": "Prajna per event",
+   "mult": 1.3,
+   "max": 5,
+   "baseCost": 16,
+   "growth": 3
+  },
+  {
+   "id": "kl_effort2",
+   "row": 4,
+   "slot": "lb",
+   "name": "Right Effort II",
+   "kind": "karmaM2",
+   "desc": "Karma per m² explored",
+   "value": 200,
+   "valueMult": 1.6,
+   "baseCost": 40,
+   "growth": 2.8
+  },
+  {
+   "id": "kr_mind2",
+   "row": 4,
+   "slot": "rb",
+   "name": "Right Mindfulness II",
+   "kind": "karmaPrajna",
+   "desc": "Karma per Prajna gained",
+   "value": 5,
+   "valueMult": 1.6,
+   "baseCost": 40,
+   "growth": 2.8
+  },
+  {
+   "id": "l_oldsoul",
+   "row": 5,
+   "slot": "lt",
+   "name": "Old Soul",
+   "kind": "startWorld",
+   "desc": "Start each life further out",
+   "add": 1,
+   "max": 5,
+   "baseCost": 30,
+   "growth": 3
+  },
+  {
+   "id": "r_wide",
+   "row": 5,
+   "slot": "rt",
+   "name": "Wide Sight",
+   "kind": "dharmaAll",
+   "desc": "Dharma, playing or away",
+   "mult": 1.3,
+   "max": 5,
+   "baseCost": 30,
+   "growth": 3
+  },
+  {
+   "id": "kl_devotion2",
+   "row": 5,
+   "slot": "lb",
+   "name": "Great Devotion",
+   "kind": "karmaChakra",
+   "desc": "Karma per chakra square filled",
+   "value": 1000000000.0,
+   "valueMult": 3,
+   "baseCost": 80,
+   "growth": 2.5
+  },
+  {
+   "id": "kr_presence2",
+   "row": 5,
+   "slot": "rb",
+   "name": "Great Presence",
+   "kind": "karmaOnline",
+   "desc": "Karma per minute playing",
+   "value": 10000000.0,
+   "valueMult": 2,
+   "baseCost": 80,
+   "growth": 2.5
+  },
+  {
+   "id": "l_longdream",
+   "row": 6,
+   "slot": "lt",
+   "name": "Long Dream",
+   "kind": "offlinePrajnaMult",
+   "desc": "Prajna observed while away",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 60,
+   "growth": 3
+  },
+  {
+   "id": "r_wheel",
+   "row": 6,
+   "slot": "rt",
+   "name": "Turning Wheel",
+   "kind": "lapSiddhi",
+   "desc": "Siddhi multiplier for each lap of the bar",
+   "add": 0.5,
+   "max": 5,
+   "baseCost": 60,
+   "growth": 3
+  },
+  {
+   "id": "kl_effort3",
+   "row": 6,
+   "slot": "lb",
+   "name": "Right Effort III",
+   "kind": "karmaM2",
+   "desc": "Karma per m² explored",
+   "value": 2000,
+   "valueMult": 1.6,
+   "baseCost": 200,
+   "growth": 2.8
+  },
+  {
+   "id": "kr_mind3",
+   "row": 6,
+   "slot": "rb",
+   "name": "Right Mindfulness III",
+   "kind": "karmaPrajna",
+   "desc": "Karma per Prajna gained",
+   "value": 50,
+   "valueMult": 1.6,
+   "baseCost": 200,
+   "growth": 2.8
+  }
+ ],
+ "lotusTree": [
+  {
+   "id": "lo0",
+   "name": "Eternal Passion",
+   "kind": "statMult",
+   "desc": "Multiplies Passion, forever",
+   "stat": "passion",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo1",
+   "name": "Eternal Volition",
+   "kind": "statMult",
+   "desc": "Multiplies Volition, forever",
+   "stat": "volition",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo2",
+   "name": "Eternal Sensation",
+   "kind": "statMult",
+   "desc": "Multiplies Sensation, forever",
+   "stat": "sensation",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo3",
+   "name": "Eternal Perception",
+   "kind": "statMult",
+   "desc": "Multiplies Perception, forever",
+   "stat": "perception",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo4",
+   "name": "Eternal Selflessness",
+   "kind": "selflessAdd",
+   "desc": "Selflessness, which divides Karma losses",
+   "add": 0.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo5",
+   "name": "Merit",
+   "kind": "goodKarma",
+   "desc": "All good Karma",
+   "mult": 1.25,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo6",
+   "name": "Abundance",
+   "kind": "dharmaAll",
+   "desc": "Dharma, playing or away",
+   "mult": 1.5,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo7",
+   "name": "Insight",
+   "kind": "prajnaMult",
+   "desc": "Prajna per event",
+   "mult": 1.5,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo8",
+   "name": "Strength",
+   "kind": "shaktiConv",
+   "desc": "Shakti from unspent Prajna",
+   "mult": 1.25,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo9",
+   "name": "Attainment",
+   "kind": "siddhiConvAll",
+   "desc": "Siddhi from every chakra",
+   "mult": 1.25,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo10",
+   "name": "Wakefulness",
+   "kind": "offlineRate",
+   "desc": "Offline gains, as a share of your online rate",
+   "add": 0.05,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo11",
+   "name": "Seed of Shakti",
+   "kind": "startShakti",
+   "desc": "Shakti at the start of each cycle",
+   "value": 20,
+   "valueMult": 4,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo12",
+   "name": "Seed of Siddhi",
+   "kind": "startSiddhi",
+   "desc": "Siddhi at the start of each cycle",
+   "value": 10,
+   "valueMult": 4,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo13",
+   "name": "Swift Bar",
+   "kind": "chakraCost",
+   "desc": "Prajna needed to fill each chakra",
+   "mult": 0.8,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo14",
+   "name": "Light Purse",
+   "kind": "flagCost",
+   "desc": "Cost of flag upgrades",
+   "mult": 0.85,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo15",
+   "name": "Wheel of Return",
+   "kind": "lapSiddhi",
+   "desc": "Siddhi multiplier for each lap of the bar",
+   "add": 0.5,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo16",
+   "name": "Many Visions",
+   "kind": "eventRate",
+   "desc": "How often events appear",
+   "mult": 1.1,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo17",
+   "name": "Gentle Tread",
+   "kind": "selflessAdd",
+   "desc": "Selflessness, which divides Karma losses",
+   "add": 0.25,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo18",
+   "name": "Old Soul",
+   "kind": "startWorld",
+   "desc": "Start each life further out",
+   "add": 1,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo19",
+   "name": "Remembrance",
+   "kind": "keepFlags",
+   "desc": "Flag upgrade levels kept at reincarnation",
+   "add": 0.05,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo20",
+   "name": "Merit II",
+   "kind": "goodKarma",
+   "desc": "All good Karma",
+   "mult": 1.25,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo21",
+   "name": "Abundance II",
+   "kind": "dharmaAll",
+   "desc": "Dharma, playing or away",
+   "mult": 1.5,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo22",
+   "name": "Insight II",
+   "kind": "prajnaMult",
+   "desc": "Prajna per event",
+   "mult": 1.5,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo23",
+   "name": "Strength II",
+   "kind": "shaktiConv",
+   "desc": "Shakti from unspent Prajna",
+   "mult": 1.25,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo24",
+   "name": "Attainment II",
+   "kind": "siddhiConvAll",
+   "desc": "Siddhi from every chakra",
+   "mult": 1.25,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo25",
+   "name": "Wakefulness II",
+   "kind": "offlineRate",
+   "desc": "Offline gains, as a share of your online rate",
+   "add": 0.05,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo26",
+   "name": "Seed of Shakti II",
+   "kind": "startShakti",
+   "desc": "Shakti at the start of each cycle",
+   "value": 20,
+   "valueMult": 4,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo27",
+   "name": "Seed of Siddhi II",
+   "kind": "startSiddhi",
+   "desc": "Siddhi at the start of each cycle",
+   "value": 10,
+   "valueMult": 4,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo28",
+   "name": "Swift Bar II",
+   "kind": "chakraCost",
+   "desc": "Prajna needed to fill each chakra",
+   "mult": 0.8,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo29",
+   "name": "Light Purse II",
+   "kind": "flagCost",
+   "desc": "Cost of flag upgrades",
+   "mult": 0.85,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo30",
+   "name": "Wheel of Return II",
+   "kind": "lapSiddhi",
+   "desc": "Siddhi multiplier for each lap of the bar",
+   "add": 0.5,
+   "baseCost": 262144000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo31",
+   "name": "Many Visions II",
+   "kind": "eventRate",
+   "desc": "How often events appear",
+   "mult": 1.1,
+   "baseCost": 262144000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo32",
+   "name": "Gentle Tread II",
+   "kind": "selflessAdd",
+   "desc": "Selflessness, which divides Karma losses",
+   "add": 0.25,
+   "baseCost": 262144000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo33",
+   "name": "Old Soul II",
+   "kind": "startWorld",
+   "desc": "Start each life further out",
+   "add": 1,
+   "baseCost": 262144000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo34",
+   "name": "Remembrance II",
+   "kind": "keepFlags",
+   "desc": "Flag upgrade levels kept at reincarnation",
+   "add": 0.05,
+   "baseCost": 262144000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo35",
+   "name": "Merit III",
+   "kind": "goodKarma",
+   "desc": "All good Karma",
+   "mult": 1.25,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo36",
+   "name": "Abundance III",
+   "kind": "dharmaAll",
+   "desc": "Dharma, playing or away",
+   "mult": 1.5,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo37",
+   "name": "Insight III",
+   "kind": "prajnaMult",
+   "desc": "Prajna per event",
+   "mult": 1.5,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo38",
+   "name": "Strength III",
+   "kind": "shaktiConv",
+   "desc": "Shakti from unspent Prajna",
+   "mult": 1.25,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo39",
+   "name": "Attainment III",
+   "kind": "siddhiConvAll",
+   "desc": "Siddhi from every chakra",
+   "mult": 1.25,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  }
+ ],
+ "ascension": {
+  "lotusCostScale": 1000000000000.0
+ },
+ "bot": {
+  "onlineHoursPerLife": 1,
+  "offlineHoursPerLife": 23
+ }
+}
+</script>
+<script>
+// ===== Third Eye Idle — game rules (v3) =====
+// Pure game logic. No DOM in here, so it can be ported to GDScript line by line.
+// Every tunable number comes from BALANCE (the JSON block above).
+//
+// Layers and what resets them:
+//   life      : Dharma, Prajna, flag upgrades, world, chakra bar      -> reset at reincarnation
+//   cycle     : Shakti, Siddhi, wheel + spine upgrades                 -> reset at ascension
+//   forever   : Karma, lotus upgrades, which chakras you've ever seen
+const Rules = (function () {
+  let B = null;
+  const STATS = ["passion", "volition", "sensation", "perception", "selflessness"];
+  let DEF = {};                                     // id -> node/upgrade definition (with .tree)
+
+  let SIZE = [], MULT = [];
+  function init(balance) {
+    B = balance; DEF = {};
+    SIZE = []; MULT = []; let sz = B.worlds.baseSize, mu = 1;
+    for (const r of B.worlds.realms) for (let n = 0; n < r.count; n++) {
+      if (SIZE.length) { sz *= r.sizeGrowth; mu *= r.multGrowth; }
+      SIZE.push(sz); MULT.push(mu);
+    }
+    for (const shop of B.shops) for (const u of shop.upgrades) DEF[u.id] = { ...u, tree: "flag", currency: "dharma", shop };
+    for (const u of B.shaktiTree) DEF[u.id] = { ...u, tree: "wheel", currency: "shakti" };
+    for (const u of B.siddhiTree) DEF[u.id] = { ...u, tree: "spine", currency: "siddhi" };
+    B.lotusTree.forEach((u, i) => { DEF[u.id] = { ...u, tree: "lotus", currency: "karma", index: i }; });
+  }
+
+  // ---------- state ----------
+  function lifeFields() {
+    return {
+      dharma: 0, prajna: 0, world: 0, explored: 0, chakraFill: 0, laps: 0,
+      upgrades: {}, eventTimer: B.events.baseInterval - 5, catchCarry: 0, offlineObsCarry: 0,
+      playTime: 0, onlineTime: 0,
+      totals: { m2: 0, dharma: 0, prajna: 0, events: 0, missed: 0, karmaGood: 0, karmaBad: 0, squares: 0 },
+    };
+  }
+  function newState() {
+    return Object.assign({
+      v: 3, phase: "life",
+      karma: 0, shakti: 0, siddhi: 0,
+      rup: {},                         // wheel + spine levels (this cycle)
+      kup: {},                         // lotus levels (forever)
+      seen: [false, false, false, false, false, false, false],   // chakras ever filled
+      life: 1, cycle: 1, ascensions: 0, lifeKarmaStart: 0,
+      lives: [], cycles: [],
+      turned: false, earthDone: false,
+      seenPrajnaKarma: false, totalTime: 0, cycleTime: 0,
+      log: [],
+      settings: { speed: 1, autoObserve: false, catchRate: B.events.defaultCatchRate, autoCommit: false, autoBuy: false, lifeOnline: 1, lifeOffline: 23 },
+      lastSeen: Date.now(),
+    }, lifeFields());
+  }
+  function addLog(s, text) {
+    s.log.unshift({ life: s.life, cycle: s.cycle, t: s.playTime, text });
+    if (s.log.length > 300) s.log.length = 300;
+  }
+
+  // ---------- worlds ----------
+  function realmOf(i) {
+    let start = 0;
+    for (const r of B.worlds.realms) {
+      if (i < start + r.count) return { realm: r, n: i - start + 1, start };
+      start += r.count;
+    }
+    const last = B.worlds.realms[B.worlds.realms.length - 1];
+    return { realm: last, n: last.count, start: start - last.count };
+  }
+  function totalWorlds() { return B.worlds.realms.reduce((a, r) => a + r.count, 0); }
+  function worldName(i) { const { realm, n } = realmOf(i); return realm.count === 1 ? realm.name : realm.name + " " + n; }
+  function worldSize(i) { return SIZE[Math.min(i, SIZE.length - 1)]; }
+  function worldMult(i) { return MULT[Math.min(i, MULT.length - 1)]; }
+  function canEnter(s, i) {
+    if (i >= totalWorlds()) return false;
+    const { realm, start } = realmOf(i);
+    if (i === start && realm.requiresKarma !== undefined && s.karma < realm.requiresKarma) return false;
+    return true;
+  }
+  function blocked(s) { return s.explored >= worldSize(s.world) && !canEnter(s, s.world + 1); }
+
+  // ---------- levels, costs, gating ----------
+  function def(id) { return DEF[id]; }
+  function level(s, id) {
+    const u = DEF[id]; if (!u) return 0;
+    return (u.tree === "flag" ? s.upgrades[id] : u.tree === "lotus" ? s.kup[id] : s.rup[id]) || 0;
+  }
+  function setLevel(s, id, v) {
+    const u = DEF[id];
+    (u.tree === "flag" ? s.upgrades : u.tree === "lotus" ? s.kup : s.rup)[id] = v;
+  }
+  function cost(s, id, lvl) {
+    const u = DEF[id], L = lvl === undefined ? level(s, id) : lvl;
+    let c = u.baseCost * Math.pow(u.growth, L);
+    if (u.tree === "flag") c *= fx(s).flagCost;
+    if (u.tree === "lotus") c *= B.ascension.lotusCostScale;
+    return c;
+  }
+  function maxed(s, id) { const u = DEF[id]; return u.max !== undefined && level(s, id) >= u.max; }
+  // Is this node reachable in its tree (ignoring cost and phase)?
+  function isOpen(s, id) {
+    const u = DEF[id];
+    if (u.tree === "flag") return true;
+    if (u.tree === "wheel") {
+      if (u.pos === "hub" || u.ring === 1) return true;
+      const inner = B.shaktiTree.find(x => x.pos === u.pos && x.ring === 1);
+      return level(s, inner.id) > 0;
+    }
+    if (u.tree === "spine") {
+      if (!s.seen[u.row]) return false;
+      if (u.slot === "c") return true;
+      const row = B.siddhiTree.filter(x => x.row === u.row);
+      if (u.slot === "lt" || u.slot === "rt") return level(s, row.find(x => x.slot === "c").id) > 0;
+      const tan = row.find(x => x.slot === (u.slot === "lb" ? "lt" : "rt"));
+      return level(s, tan.id) > 0;
+    }
+    if (u.tree === "lotus") {
+      const i = u.index; if (i < 5) return true;
+      const a = B.lotusTree[i - 5], b = i >= 8 ? B.lotusTree[i - 8] : null;
+      return level(s, a.id) > 0 || (b && level(s, b.id) > 0);
+    }
+    return false;
+  }
+  // When can each currency be spent? Flags during a life; trees only between lives.
+  function phaseAllows(s, id) {
+    const t = DEF[id].tree;
+    if (t === "flag") return s.phase === "life";
+    if (t === "lotus") return s.phase === "ascend";
+    return s.phase === "rebirth" || s.phase === "ascend";
+  }
+  function canBuy(s, id) {
+    const u = DEF[id];
+    return phaseAllows(s, id) && isOpen(s, id) && !maxed(s, id) && s[u.currency] >= cost(s, id);
+  }
+  function buy(s, id) {
+    if (!canBuy(s, id)) return false;
+    const u = DEF[id]; s[u.currency] -= cost(s, id);
+    setLevel(s, id, level(s, id) + 1); touch(s);
+    return true;
+  }
+  function buyMax(s, id) { let n = 0; while (n < 1000 && buy(s, id)) n++; return n; }
+  function affordable(s, shopId) {
+    const shop = B.shops.find(x => x.id === shopId);
+    return shop.upgrades.some(u => canBuy(s, u.id));
+  }
+
+  // ---------- effects ----------
+  // All upgrade effects folded into one object, cached until the next purchase or reset.
+  const cache = new WeakMap();
+  function touch(s) { cache.delete(s); }
+  function fx(s) {
+    let c = cache.get(s); if (c) return c;
+    const mul = {}, add = {};
+    const M = (k, v) => { mul[k] = (mul[k] || 1) * v; };
+    const A = (k, v) => { add[k] = (add[k] || 0) + v; };
+    for (const id in DEF) {
+      const u = DEF[id]; if (u.tree === "flag") continue;
+      const lv = level(s, id); if (!lv) continue;
+      let key = u.kind;
+      if (u.kind === "statMult") key = "stat:" + u.stat;
+      if (u.kind === "siddhiConv") key = "siddhiConv:" + u.chakra;
+      if (u.kind === "flagBoost") key = "flagBoost:" + u.target;
+      if (u.mult !== undefined) M(key, Math.pow(u.mult, lv));
+      else if (u.value !== undefined) A(key, u.value * Math.pow(u.valueMult, lv - 1));
+      else if (u.add !== undefined) A(key, u.add * lv);
+    }
+    const flagAdd = id => (DEF[id].add + (add["flagBoost:" + id] || 0)) * level(s, id);
+    c = { mul, add, stat: {} };
+    for (const st of STATS) {
+      if (st === "selflessness") {
+        c.stat[st] = 1 / (1 + flagAdd("selfless1") + (add.selflessAdd || 0));
+      } else {
+        c.stat[st] = (1 + flagAdd(st + "1")) * (mul["stat:" + st] || 1);
+      }
+    }
+    c.shaktiConv = (1 + flagAdd("shaktiConv1")) * (mul.shaktiConv || 1);
+    c.siddhiConvAll = (1 + flagAdd("siddhiConv1")) * (mul.siddhiConvAll || 1);
+    c.offlineRate = Math.min(1, B.exploration.offlineRateBase + (add.offlineRate || 0));
+    c.flagCost = mul.flagCost || 1;
+    c.chakraCost = mul.chakraCost || 1;
+    c.goodKarma = mul.goodKarma || 1;
+    c.lapMult = B.bar.lapSiddhiMult + (add.lapSiddhi || 0);
+    c.startWorld = Math.min(9, add.startWorld || 0);
+    c.keepFlags = Math.min(0.5, add.keepFlags || 0);
+    cache.set(s, c);
+    return c;
+  }
+  function stat(s, name) { return fx(s).stat[name]; }
+  function stats(s) { return { ...fx(s).stat }; }
+  const MUL = (s, k) => fx(s).mul[k] || 1;
+  const ADD = (s, k) => fx(s).add[k] || 0;
+
+  // ---------- chakra bar (with laps) ----------
+  function squareCost(s, k, lap) { return B.chakras[k].cost * fx(s).chakraCost * Math.pow(B.bar.lapCostMult, lap === undefined ? s.laps : lap); }
+  function chakraInfo(s) {
+    const list = []; let acc = 0, current = -1;
+    B.chakras.forEach((c, k) => {
+      const cost = squareCost(s, k);
+      const into = Math.min(Math.max(s.chakraFill - acc, 0), cost);
+      const frac = into / cost;
+      if (frac < 1 && current < 0) current = k;
+      list.push({ ...c, k, cost, frac, into, needUnits: cost - into });
+      acc += cost;
+    });
+    const filled = list.filter(c => c.frac >= 1).length;
+    const squaresFrac = filled + (current >= 0 ? list[current].frac : 0);
+    return { list, current, filled, totalUnits: acc, squaresFrac, laps: s.laps };
+  }
+  function barFull(s) { return s.laps > 0 || chakraInfo(s).filled === 7; }
+  // Filling the bar boosts Dharma and Prajna: ×1.3 per square of this lap, plus +100% per lap already completed.
+  function fillBoost(s) { return Math.pow(B.bar.fillBoostPerSquare, chakraInfo(s).squaresFrac) * (1 + B.bar.lapBoost * s.laps); }
+  function squaresThisLife(s) { return 7 * s.laps + chakraInfo(s).filled; }
+  function commitCost(s, mode) {
+    const info = chakraInfo(s); if (info.current < 0) return 0;
+    const sens = stat(s, "sensation"), need = info.list[info.current].needUnits / sens;
+    if (mode === "all") return s.prajna;
+    if (mode === "complete") return s.prajna >= need ? need : 0;
+    return Math.min(s.prajna, need);
+  }
+  function commit(s, mode) {
+    let spent = 0;
+    for (let n = 0; n < 50; n++) {
+      const p = commitCost(s, mode); if (p <= 1e-12) break;
+      const before = chakraInfo(s).filled, lapBefore = s.laps;
+      s.prajna -= p; spent += p;
+      s.chakraFill += p * stat(s, "sensation");
+      let info = chakraInfo(s);
+      if (info.current >= 0 && info.list[info.current].needUnits < 1e-9 * info.list[info.current].cost) s.chakraFill += 1e-9 * info.list[info.current].cost;
+      info = chakraInfo(s);
+      const after = info.current < 0 ? 7 : info.filled;
+      for (let k = before; k < after; k++) squareFilled(s, k);
+      if (info.current < 0) {                       // lap complete: bar empties, next lap costs more
+        const lapTotal = info.totalUnits;
+        s.laps++; s.chakraFill = Math.max(0, s.chakraFill - lapTotal);
+        addLog(s, `Lap ${s.laps} of the chakra bar complete`);
+        const again = chakraInfo(s);
+        for (let k = 0; k < again.filled; k++) squareFilled(s, k);
+      }
+      touch(s);
+      if (mode === "fill") break;
+      if (mode === "all" && s.prajna <= 1e-12) break;
+      if (lapBefore === s.laps && after === before && mode !== "all") break;
+    }
+    return spent;
+  }
+  function squareFilled(s, k) {
+    s.totals.squares++;
+    if (!s.seen[k]) { s.seen[k] = true; addLog(s, `${B.chakras[k].name} chakra filled for the first time: a new row of the Siddhi tree opens`); }
+    else if (s.laps === 0) addLog(s, B.chakras[k].name + " chakra filled");
+    karmaFor(s, "chakra", 1);
+  }
+
+  // ---------- rates ----------
+  function speed(s) { return B.exploration.baseSpeed * stat(s, "volition"); }
+  function worldMultDharma(s, i) { return Math.pow(worldMult(i), 1 + ADD(s, "deepRoots")); }
+  function dharmaPerM2(s) { return B.exploration.dharmaPerM2 * stat(s, "perception") * worldMultDharma(s, s.world) * fillBoost(s) * MUL(s, "dharmaAll"); }
+  function dharmaMult(s, online) { return online ? MUL(s, "dharmaOnline") : fx(s).offlineRate; }
+  function dharmaPerSec(s, online) { return blocked(s) ? 0 : speed(s) * dharmaPerM2(s) * dharmaMult(s, online); }
+  function eventInterval(s) { return B.events.baseInterval / Math.pow(stat(s, "volition"), B.exploration.eventSpeedExponent) / MUL(s, "eventRate"); }
+  function prajnaPerEvent(s) {
+    return B.events.basePrajna * stat(s, "passion") * worldMult(s.world) * fillBoost(s) * MUL(s, "prajnaMult")
+      * (1 + ADD(s, "momentum") * squaresThisLife(s));
+  }
+  function offlineEventRate(s) { return ADD(s, "offlinePrajna") * MUL(s, "offlinePrajnaMult") / eventInterval(s); }
+  function lossMult(s) { return stat(s, "selflessness"); }
+
+  // ---------- Karma ----------
+  function karmaFor(s, what, units) {
+    let good = 0, bad = 0;
+    const g = fx(s).goodKarma;
+    if (what === "m2") { bad = B.karma.lossPerM2 * lossMult(s) * units; good = ADD(s, "karmaM2") * units; }
+    else if (what === "prajna") { bad = B.karma.lossPerPrajna * lossMult(s) * units; good = ADD(s, "karmaPrajna") * units; }
+    else if (what === "obs") good = ADD(s, "karmaObs") * units;
+    else if (what === "chakra") good = ADD(s, "karmaChakra") * units;
+    else if (what === "online") good = ADD(s, "karmaOnline") * units / 60;
+    else if (what === "offline") good = ADD(s, "karmaOffline") * units / 60;
+    good *= g;
+    s.karma += good - bad; s.totals.karmaGood += good; s.totals.karmaBad += bad;
+    return good - bad;
+  }
+  function karmaTerms(s, catchRate) {
+    const c = catchRate === undefined ? 1 : catchRate, g = fx(s).goodKarma;
+    const v = blocked(s) ? 0 : speed(s), evs = c / eventInterval(s), pps = evs * prajnaPerEvent(s);
+    const t = [{ id: "m2bad", label: "Exploring", unit: "per m²", perUnit: -B.karma.lossPerM2 * lossMult(s), rate: -B.karma.lossPerM2 * lossMult(s) * v }];
+    if (s.seenPrajnaKarma) t.push({ id: "prbad", label: "Gaining Prajna", unit: "per Prajna", perUnit: -B.karma.lossPerPrajna * lossMult(s), rate: -B.karma.lossPerPrajna * lossMult(s) * pps });
+    const add = (kind, label, unit, units) => { const x = ADD(s, kind) * g; if (x) t.push({ id: kind, label, unit, perUnit: x, rate: x * units }); };
+    add("karmaM2", "Right Effort", "per m²", v);
+    add("karmaPrajna", "Right Mindfulness", "per Prajna", pps);
+    add("karmaObs", "Kindness", "per event", evs);
+    add("karmaOnline", "Presence", "per minute", 1 / 60);
+    add("karmaChakra", "Devotion", "per chakra square", 0);
+    add("karmaOffline", "Rest", "per minute away", 0);
+    return t;
+  }
+  function karmaRate(s, catchRate) { return karmaTerms(s, catchRate).reduce((a, x) => a + x.rate, 0); }
+
+  // ---------- events ----------
+  function resolveEvent(s, mult, allowTwin) {
+    let p = prajnaPerEvent(s) * (mult || 1);
+    let twin = false;
+    if (allowTwin !== false && Math.random() < ADD(s, "doubleEvent")) { p *= 2; twin = true; }
+    s.prajna += p; s.totals.prajna += p; s.totals.events++;
+    karmaFor(s, "prajna", p); karmaFor(s, "obs", 1);
+    if (!s.seenPrajnaKarma) { s.seenPrajnaKarma = true; addLog(s, "First event observed"); }
+    return twin ? { p, twin } : p;
+  }
+
+  // ---------- reincarnation & ascension ----------
+  function shaktiFor(s, prajna) {
+    const R = B.reincarnation;
+    return Math.floor(Math.pow(Math.max(0, prajna) / R.shaktiScale, R.shaktiExponent) * fx(s).shaktiConv);
+  }
+  // Unspent Prajna needed for the next whole Shakti.
+  function nextShaktiAt(s) {
+    const R = B.reincarnation, n = shaktiFor(s, s.prajna) + 1;
+    return R.shaktiScale * Math.pow(n / fx(s).shaktiConv, 1 / R.shaktiExponent);
+  }
+  function siddhiForSquare(s, k, lap) {
+    return B.reincarnation.siddhiPerChakra[k] * MUL(s, "siddhiConv:" + k) * fx(s).siddhiConvAll * Math.pow(fx(s).lapMult, lap);
+  }
+  function preview(s) {
+    const info = chakraInfo(s);
+    let siddhi = 0;
+    for (let L = 0; L < s.laps; L++) for (let k = 0; k < 7; k++) siddhi += siddhiForSquare(s, k, L);
+    for (let k = 0; k < info.filled; k++) siddhi += siddhiForSquare(s, k, s.laps);
+    siddhi = Math.floor(siddhi);
+    const nextSq = info.current >= 0 ? Math.floor(siddhiForSquare(s, info.current, s.laps)) : 0;
+    const nextSqPrajna = info.current >= 0 ? info.list[info.current].needUnits / stat(s, "sensation") : 0;
+    return { shakti: shaktiFor(s, s.prajna), nextShaktiAt: nextShaktiAt(s), siddhi, nextSq, nextSqPrajna,
+             filled: info.filled, laps: s.laps, karmaDelta: s.karma - s.lifeKarmaStart };
+  }
+  function recordLife(s, p) {
+    s.lives.unshift({ cycle: s.cycle, life: s.life, time: s.playTime, online: s.onlineTime, shakti: p.shakti, siddhi: p.siddhi,
+                      chakras: p.filled, laps: s.laps, world: s.world, karmaDelta: p.karmaDelta });
+    if (s.lives.length > 300) s.lives.length = 300;
+  }
+  function resetLife(s) {
+    const keep = fx(s).keepFlags, flags = s.upgrades;
+    Object.assign(s, lifeFields());
+    if (keep > 0) for (const id in flags) s.upgrades[id] = Math.floor(flags[id] * keep);
+    touch(s);
+  }
+  function reincarnate(s) {
+    const p = preview(s);
+    recordLife(s, p);
+    addLog(s, `Reincarnated: +${fmt(p.shakti)} Shakti, +${fmt(p.siddhi)} Siddhi`);
+    p.firstTurn = !s.turned && p.karmaDelta > 0;
+    if (p.firstTurn) { s.turned = true; addLog(s, "The tide turned: this life repaid more Karma than it took"); }
+    s.shakti += p.shakti; s.siddhi += p.siddhi;
+    resetLife(s);
+    s.phase = "rebirth";
+    return p;
+  }
+  function nextLife(s) {
+    if (s.phase === "life") return;
+    s.phase = "life";
+    s.life++; s.lifeKarmaStart = s.karma;
+    s.dharma = ADD(s, "startDharma");
+    s.world = fx(s).startWorld;
+    touch(s);
+  }
+  function cheapestLotus(s) {
+    let best = Infinity;
+    for (const u of B.lotusTree) if (isOpen(s, u.id) && !maxed(s, u.id)) best = Math.min(best, cost(s, u.id));
+    return best;
+  }
+  function ascendCheck(s) {
+    const full = barFull(s), pos = s.karma > 0, need = cheapestLotus(s);
+    return { ok: s.phase === "life" && full && pos && s.karma >= need, full, positive: pos, need };
+  }
+  function ascend(s) {
+    if (!ascendCheck(s).ok) return null;
+    const p = preview(s);
+    recordLife(s, p);
+    s.cycles.unshift({ cycle: s.cycle, lives: s.life, time: s.cycleTime, karma: s.karma });
+    addLog(s, `Ascended after ${s.life} lives with ⌘ ${fmt(s.karma)}`);
+    s.ascensions++; s.cycle++; s.cycleTime = 0;
+    s.shakti = 0; s.siddhi = 0; s.rup = {}; s.turned = false;
+    resetLife(s);
+    s.life = 0;                                     // nextLife() makes it life 1 of the new cycle
+    s.shakti = ADD(s, "startShakti"); s.siddhi = ADD(s, "startSiddhi");
+    s.phase = "ascend";
+    return p;
+  }
+
+  // ---------- time ----------
+  // opts: { online, autoObserve, catchRate, autoCommit ("all"|"complete"|false), autoBuy }
+  function advance(s, dt, opts) {
+    const r = { m2: 0, dharma: 0, karma: 0, worlds: 0, events: 0, prajna: 0, eventsDue: 0, twins: 0 };
+    if (dt <= 0 || s.phase !== "life") return r;      // time is frozen between lives
+    const k0 = s.karma;
+    const step = Math.max(1, dt / 3000);
+    let left = dt;
+    while (left > 1e-9) {
+      const h = Math.min(step, left); left -= h;
+      s.playTime += h; s.totalTime += h; s.cycleTime += h;
+      if (opts.online) s.onlineTime += h;
+      exploreStep(s, h, opts.online, r);
+      karmaFor(s, opts.online ? "online" : "offline", h);
+      if (opts.online) {
+        s.eventTimer += h;
+        const iv = eventInterval(s);
+        while (s.eventTimer >= iv) {
+          s.eventTimer -= iv;
+          if (opts.autoObserve) {
+            s.catchCarry += opts.catchRate;
+            if (s.catchCarry >= 1) { s.catchCarry -= 1; const x = resolveEvent(s); r.prajna += x.p || x; r.events++; }
+            else s.totals.missed++;
+          } else r.eventsDue++;
+        }
+      } else {
+        const rate = offlineEventRate(s);
+        if (rate > 0) {
+          s.offlineObsCarry += h * rate;
+          const n = Math.floor(s.offlineObsCarry);
+          if (n > 0) { s.offlineObsCarry -= n; const x = resolveEvent(s, n, false); r.prajna += x; r.events += n; }
+        }
+      }
+      if (opts.autoCommit) commit(s, opts.autoCommit);
+      if (opts.autoBuy) botBuy(s);
+    }
+    r.karma = s.karma - k0;
+    return r;
+  }
+  function exploreStep(s, h, online, r) {
+    let m2 = speed(s) * h;
+    const dm = dharmaMult(s, online);
+    for (let guard = 0; guard < 50 && m2 > 0; guard++) {
+      const room = worldSize(s.world) - s.explored;
+      if (room <= 0) {
+        if (!canEnter(s, s.world + 1)) break;
+        const gift = ADD(s, "worldGift");
+        if (gift > 0) { const x = resolveEvent(s, gift, false); r.prajna += x; }
+        if (s.world === 0 && !s.earthDone) { s.earthDone = true; addLog(s, "Earth fully explored for the first time"); }
+        s.world++; s.explored = 0; r.worlds++;
+        addLog(s, "Reached " + worldName(s.world));
+        continue;
+      }
+      const d = Math.min(room, m2);
+      const g = d * dharmaPerM2(s) * dm;
+      s.explored += d; s.dharma += g; s.totals.dharma += g; s.totals.m2 += d;
+      karmaFor(s, "m2", d);
+      r.m2 += d; r.dharma += g;
+      m2 -= d;
+    }
+  }
+
+  // ---------- simulated player (test tools only) ----------
+  function cheapestOf(s, ids) {
+    let best = null, bc = Infinity;
+    for (const id of ids) { if (!canBuy(s, id)) continue; const c = cost(s, id); if (c < bc) { bc = c; best = id; } }
+    return best;
+  }
+  const idsOf = tree => Object.keys(DEF).filter(id => DEF[id].tree === tree);
+  function botBuy(s) { const ids = idsOf("flag"); for (let n = 0; n < 300; n++) { const id = cheapestOf(s, ids); if (!id) break; buy(s, id); } }
+  function botSpend(s) {
+    for (const t of ["lotus", "wheel", "spine"]) {
+      const ids = idsOf(t);
+      for (let n = 0; n < 2000; n++) { const id = cheapestOf(s, ids); if (!id) break; buy(s, id); }
+    }
+  }
+  // One whole life: play, go away, come back, then ascend if possible, else reincarnate. Spends, then starts the next life.
+  function botLife(s, onlineSec, offlineSec, catchRate) {
+    if (s.phase !== "life") { botSpend(s); nextLife(s); }
+    const o = { online: true, autoObserve: true, catchRate, autoCommit: "complete", autoBuy: true };
+    advance(s, onlineSec, o);
+    advance(s, offlineSec, { online: false, autoCommit: "complete" });
+    advance(s, 60, o);
+    let p, ascended = false;
+    if (ascendCheck(s).ok) { p = ascend(s); ascended = true; }
+    else p = reincarnate(s);
+    botSpend(s); nextLife(s);
+    p.ascended = ascended;
+    return p;
+  }
+
+  // ---------- formatting ----------
+  const SUF = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+  function fmt(n, digits) {
+    if (!isFinite(n)) return n > 0 ? "∞" : "−∞";
+    const neg = n < 0; const a = Math.abs(n);
+    let out;
+    if (a < 1000) out = a < 10 ? (Math.round(a * 100) / 100).toString() : a < 100 ? (Math.round(a * 10) / 10).toString() : Math.round(a).toString();
+    else {
+      const e = Math.floor(Math.log10(a) / 3);
+      if (e < SUF.length) { const v = a / Math.pow(1000, e); out = v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0) + SUF[e]; }
+      else out = a.toExponential(digits === undefined ? 2 : digits).replace("+", "");
+    }
+    return (neg ? "−" : "") + out;
+  }
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
+    if (d) return d + "d " + h + "h";
+    if (h) return h + "h " + m + "m";
+    if (m) return m + "m " + x + "s";
+    return x + "s";
+  }
+
+  return { init, newState, touch, addLog, realmOf, worldName, worldSize, worldMult, totalWorlds, canEnter, blocked,
+           def, level, cost, maxed, isOpen, phaseAllows, canBuy, buy, buyMax, affordable, fx, stat, stats,
+           speed, dharmaPerM2, dharmaMult, dharmaPerSec, eventInterval, prajnaPerEvent, offlineEventRate, lossMult, fillBoost,
+           karmaTerms, karmaRate, chakraInfo, barFull, squareCost, commitCost, commit, resolveEvent,
+           preview, nextShaktiAt, reincarnate, nextLife, ascendCheck, ascend, cheapestLotus,
+           botSpend, botLife, advance, fmt, fmtTime, STATS };
+})();
+if (typeof module !== "undefined") module.exports = Rules;
+
+</script>
+<script>
+// ===== Third Eye Idle — screen (v3) =====
+(function () {
+  const B = JSON.parse(document.getElementById("balance").textContent);
+  Rules.init(B);
+  const R = Rules, F = R.fmt;
+  const SAVE_KEY = "thirdEyeIdle.v1";
+  const $ = id => document.getElementById(id);
+
+  const CHAKRA_COLORS = ["#b3201f", "#d9781e", "#e4c62b", "#3fae3a", "#2aa6c9", "#4b2ba8", "#a52ab7"];
+  const CHAKRA_BIJA = ["लं", "वं", "रं", "यं", "हं", "ॐ", "अः"];
+  const FLAG_COLORS = { red: "var(--flag-red)", green: "var(--flag-green)", yellow: "var(--flag-yellow)", blue: "var(--flag-blue)", white: "var(--flag-white)" };
+  const REALM = {
+    earth:  { sky: "#9fd8d4", sky2: "#cfeee8", ground: "#b9d9b0", ground2: "#a8cc9d", road: "#d9b8a0", blobs: ["#cfc9c0", "#9fb79a", "#d7b9a3"] },
+    space:  { sky: "#2b2d3a", sky2: "#4a4b5e", ground: "#4d4f5c", ground2: "#43454f", road: "#e9d76a", blobs: ["#f2e58a", "#6b6d7c", "#c9bd62"] },
+    astral: { sky: "#cdbbe8", sky2: "#efe2f7", ground: "#d9c7ef", ground2: "#cbb5e6", road: "#f4a99a", blobs: ["#f7c1b5", "#b9a2dd", "#fbe1d8"] },
+    divine: { sky: "#9fe9f0", sky2: "#e6fbfd", ground: "#ffd3e6", ground2: "#ffc2dc", road: "#6fd9e6", blobs: ["#fff1f7", "#9ee6ee", "#ffb1d2"] },
+  };
+  const STORIES = [
+    "A married couple argues over the dishes. Underneath it is an older hurt neither has named.",
+    "A candidate waits outside a job interview, rehearsing answers under their breath.",
+    "A baby is born at 3 a.m. Her father forgets how to breathe for a moment.",
+    "A grandfather teaches a child to tie a fishing knot, slowly, for the fourth time.",
+    "Two strangers share an umbrella at a bus stop and say nothing at all.",
+    "A teenager writes a letter they will never send.",
+    "A nurse finishes a double shift and sits in her car in the dark.",
+    "Old friends meet for coffee after ten years of silence.",
+    "A farmer stands in the field as the rain finally comes.",
+    "A widow sets the table for one, then adds a second cup out of habit.",
+    "A busker plays to an empty street. One person stops to listen.",
+    "A child loses their first tooth and holds it up to the light.",
+    "A man rehearses an apology in the mirror and can't get past the first word.",
+    "A daughter reads her mother's old diary and finds herself in it.",
+  ];
+
+  // ---------- state ----------
+  let freshNote = false;
+  let S = load() || R.newState();
+  const ui = { sheet: null, tab: "red", flying: [], toastT: 0, lastUI: 0, observing: null, sel: null, lotusSel: null };
+
+  function load() {
+    try { const raw = localStorage.getItem(SAVE_KEY); if (!raw) return null; return migrate(JSON.parse(raw)); } catch (e) { return null; }
+  }
+  function migrate(o) {
+    if ((o.v || 1) < 3) { freshNote = true; const s = R.newState(); if (o.settings) Object.assign(s.settings, o.settings); s.settings.autoCommit = !!s.settings.autoCommit; return s; }
+    const base = R.newState();
+    const s = Object.assign(base, o, { settings: Object.assign(base.settings, o.settings || {}), totals: Object.assign(base.totals, o.totals || {}) });
+    R.touch(s); return s;
+  }
+  function save() {
+    S.lastSeen = Date.now();
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage blocked: game still runs */ }
+  }
+  window.claude?.hot?.snapshot?.(() => { S.lastSeen = Date.now(); return { S }; });
+  if (window.claude?.hot?.data?.S) S = migrate(window.claude.hot.data.S);
+
+  // ---------- build static UI ----------
+  const flagrow = $("flagrow");
+  for (const shop of B.shops) {
+    const b = document.createElement("button");
+    b.className = "flag"; b.type = "button"; b.dataset.shop = shop.id;
+    b.setAttribute("aria-label", shop.statName + " shop");
+    b.innerHTML = `<span>${shop.syllable}</span><span class="dot"></span><span class="stat num"></span>`;
+    b.addEventListener("click", () => openShop(shop.id));
+    flagrow.appendChild(b);
+  }
+  const bar = $("bar");
+  B.chakras.forEach((c, k) => {
+    const d = document.createElement("div");
+    d.className = "sq"; d.style.setProperty("--c", CHAKRA_COLORS[k]);
+    d.innerHTML = `<i></i><b>${CHAKRA_BIJA[k]}</b>`;
+    bar.appendChild(d);
+  });
+  const lapTag = document.createElement("span"); lapTag.id = "laps"; lapTag.hidden = true; $("chakras").appendChild(lapTag);
+  bar.addEventListener("click", () => {
+    if (S.phase !== "life") return;
+    const cur = R.chakraInfo(S).current;
+    const p = R.commit(S, "fill");
+    if (p > 0) flash(`${F(p)} Prajna into the ${B.chakras[cur].name} chakra`);
+    else flash("No Prajna yet. Tap events as they fly by.");
+    renderUI(true);
+  });
+
+  $("t-dharma").onclick = () => openInfo("dharma");
+  $("t-karma").onclick = () => openInfo("karma");
+  $("t-prajna").onclick = () => openInfo("prajna");
+  $("t-shakti").onclick = () => openTree();
+  $("t-siddhi").onclick = () => openTree(true);
+  $("badge").onclick = () => openInfo("world");
+  $("testbtn").onclick = () => openTest();
+  $("rebirth").onclick = () => openReincarnate();
+  $("sheetx").onclick = closeSheet; $("scrim").onclick = closeSheet;
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("tree").hidden && S.phase === "life") closeTree(); else if (!$("lotus").hidden && S.phase === "life") closeLotus(); else closeSheet(); } });
+
+  // ---------- toast ----------
+  function flash(text, ms) {
+    const t = $("toast"); t.textContent = text; t.style.opacity = 1;
+    clearTimeout(ui.toastT); ui.toastT = setTimeout(() => (t.style.opacity = 0), ms || 2200);
+  }
+
+  // ---------- sheets ----------
+  function openSheet(kind, title) {
+    ui.sheet = kind; $("sheettitle").textContent = title;
+    $("sheet").hidden = false; $("scrim").hidden = false; $("sheettabs").innerHTML = "";
+  }
+  function closeSheet() {
+    if (ui.sheet === "observe" && ui.observing) ui.observing = null;
+    ui.sheet = null; $("sheet").hidden = true; $("scrim").hidden = true;
+  }
+
+  // ---------- effect text for any upgrade ----------
+  const PCT = new Set(["offlineRate", "offlinePrajna", "doubleEvent", "momentum", "deepRoots", "keepFlags"]);
+  const UNIT = { karmaM2: "Karma per m²", karmaPrajna: "Karma per Prajna", karmaObs: "Karma per event", karmaChakra: "Karma per square", karmaOnline: "Karma per minute playing",
+                 karmaOffline: "Karma per minute away", startDharma: "Dharma", startShakti: "Shakti", startSiddhi: "Siddhi", worldGift: "events' worth" };
+  function fx2(n) { return n >= 100 ? F(n) : (Math.round(n * 100) / 100).toString(); }
+  function effAt(u, lv) {
+    if (u.mult !== undefined) return "×" + fx2(Math.pow(u.mult, lv));
+    if (u.value !== undefined) return lv ? "+" + F(u.value * Math.pow(u.valueMult, lv - 1)) : "+0";
+    if (u.kind === "startWorld") return "+" + lv + " world" + (lv === 1 ? "" : "s");
+    if (u.kind === "lapSiddhi") return "+" + fx2(u.add * lv) + " per lap";
+    if (u.kind === "selflessAdd") return "+" + fx2(u.add * lv) + " Selflessness";
+    if (u.kind === "flagBoost") return "+" + fx2(u.add * lv * 100) + "% per flag level";
+    if (PCT.has(u.kind) || u.add !== undefined) return "+" + fx2(u.add * lv * 100) + "%";
+    return "";
+  }
+  function effLine(u) {
+    const lv = R.level(S, u.id), unit = UNIT[u.kind] ? " " + UNIT[u.kind] : "";
+    if (R.maxed(S, u.id)) return `${effAt(u, lv)}${unit} (max)`;
+    return `${effAt(u, lv)} → ${effAt(u, lv + 1)}${unit}`;
+  }
+
+  // ---------- flag shops ----------
+  function openShop(id) {
+    ui.tab = id; openSheet("shop", "");
+    const tabs = document.createElement("div"); tabs.className = "tabs"; tabs.setAttribute("role", "tablist");
+    for (const shop of B.shops) {
+      const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab");
+      b.style.background = FLAG_COLORS[shop.id]; b.textContent = shop.syllable; b.dataset.shop = shop.id;
+      b.setAttribute("aria-label", shop.statName);
+      b.onclick = () => { ui.tab = shop.id; renderShop(true); };
+      tabs.appendChild(b);
+    }
+    $("sheettabs").appendChild(tabs);
+    renderShop(true);
+  }
+  function flagEff(shop, u) {
+    const d = R.def(u.id), lv = R.level(S, u.id);
+    const per = d.add + (R.fx(S).add["flagBoost:" + u.id] || 0);
+    const label = u.desc || shop.statName;
+    if (shop.stat === "selflessness") return `+${fx2(per * 100)}% Selflessness per level · now +${fx2(per * lv * 100)}%`;
+    return `${label}: ×${fx2(1 + per * lv)} → ×${fx2(1 + per * (lv + 1))}`;
+  }
+  function renderShop(rebuild) {
+    const shop = B.shops.find(s => s.id === ui.tab);
+    $("sheettitle").textContent = shop.statName;
+    for (const b of $("sheettabs").querySelectorAll("button")) b.setAttribute("aria-selected", b.dataset.shop === ui.tab);
+    const body = $("sheetbody");
+    const sv = R.stat(S, shop.stat);
+    const statLine = shop.stat === "selflessness" ? `Karma losses ÷${fx2(1 / sv)}` : `${shop.statName} ×${F(sv)} in total`;
+    if (rebuild) {
+      body.innerHTML = `<p class="lead">${shop.effect}. <b class="num" id="shopstat"></b></p>` +
+        shop.upgrades.map(u => `<div class="up" data-id="${u.id}">
+          <h3>${u.name}</h3>
+          <div class="btns"><button class="buy" type="button" data-buy="${u.id}"></button><button class="buy ghost" type="button" data-max="${u.id}">Buy max</button></div>
+          <div class="eff num"></div>
+          <div class="lv num"></div></div>`).join("") +
+        (shop.stat === "selflessness" ? `<p class="note">Selflessness shrinks your losses toward zero but can never make them positive. Good Karma comes from the Siddhi tree.</p>` : "") +
+        `<p class="lead">Flag upgrades reset every life. The big multipliers live in the Shakti wheel.</p>`;
+      body.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { if (R.buy(S, b.dataset.buy)) renderShop(false); });
+      body.querySelectorAll("[data-max]").forEach(b => b.onclick = () => { const n = R.buyMax(S, b.dataset.max); if (n) { flash(`Bought ${n} level${n > 1 ? "s" : ""}`); renderShop(false); } });
+    }
+    $("shopstat").textContent = statLine;
+    for (const u of shop.upgrades) {
+      const c = R.cost(S, u.id), lv = R.level(S, u.id), ok = R.canBuy(S, u.id);
+      const row = body.querySelector(`.up[data-id="${u.id}"]`);
+      row.querySelector("[data-buy]").innerHTML = `Buy<small class="num">☸ ${F(c)}</small>`;
+      row.querySelector("[data-buy]").disabled = !ok;
+      row.querySelector("[data-max]").disabled = !ok;
+      row.querySelector(".eff").textContent = flagEff(shop, u);
+      row.querySelector(".lv").textContent = "Level " + lv;
+    }
+  }
+
+  // ---------- info sheets ----------
+  function openInfo(kind) {
+    const titles = { dharma: "Dharma ☸", karma: "Karma ⌘", prajna: "Prajna", world: "Worlds" };
+    openSheet("info:" + kind, titles[kind]); renderInfo();
+  }
+  function renderInfo() {
+    const kind = ui.sheet.split(":")[1], body = $("sheetbody"), st = R.stats(S), fx = R.fx(S);
+    if (kind === "dharma") {
+      body.innerHTML = `<p class="lead">Earned by exploring, playing or away. Spend it at the prayer flags.</p>
+      <table class="kt num"><thead><tr><th>Factor</th><th>Value</th></tr></thead><tbody>
+      <tr><td>Exploration speed</td><td>${F(R.speed(S))} m²/s</td></tr>
+      <tr><td>Base Dharma per m²</td><td>${B.exploration.dharmaPerM2}</td></tr>
+      <tr><td>Perception</td><td>×${F(st.perception)}</td></tr>
+      <tr><td>${R.worldName(S.world)}</td><td>×${F(R.worldMult(S.world))}</td></tr>
+      <tr><td>Chakra bar fill</td><td>×${fx2(R.fillBoost(S))}</td></tr>
+      <tr><td>Away, share of online rate</td><td>${Math.round(fx.offlineRate * 100)}%</td></tr></tbody>
+      <tfoot><tr><td>Playing</td><td>${F(R.dharmaPerSec(S, true))}/s</td></tr><tr><td>Away</td><td>${F(R.dharmaPerSec(S, false))}/s</td></tr></tfoot></table>`;
+    } else if (kind === "karma") {
+      const terms = R.karmaTerms(S, 1), total = terms.reduce((a, t) => a + t.rate, 0), life = S.karma - S.lifeKarmaStart;
+      const lives = S.lives.slice(0, 8), chk = R.ascendCheck(S);
+      body.innerHTML = `<p class="lead">Exploring and gaining Prajna build karmic debt. Selflessness divides the losses; the Siddhi tree adds good Karma. Rates assume you're playing and catching every event.</p>
+      <table class="kt num"><thead><tr><th>Source</th><th>Each</th><th>Per second</th></tr></thead><tbody>
+      ${terms.map(t => `<tr><td>${t.label}<br><small style="color:var(--muted)">${t.unit}</small></td><td class="${t.perUnit < 0 ? "bad" : "good"}">${t.perUnit > 0 ? "+" : ""}${F(t.perUnit)}</td><td class="${t.rate < 0 ? "bad" : t.rate > 0 ? "good" : ""}">${t.rate ? (t.rate > 0 ? "+" : "") + F(t.rate) : "—"}</td></tr>`).join("")}
+      </tbody><tfoot><tr><td>Net while playing</td><td></td><td class="${total < 0 ? "bad" : "good"}">${total > 0 ? "+" : ""}${F(total)}/s</td></tr></tfoot></table>
+      <table class="kt num"><tbody>
+        <tr><td>Karma now</td><td class="${S.karma < 0 ? "bad" : "good"}">⌘ ${F(S.karma)}</td></tr>
+        <tr><td>This life so far</td><td class="${life < 0 ? "bad" : "good"}">${life > 0 ? "+" : ""}${F(life)}</td></tr>
+        <tr><td>Cycle ${S.cycle} · life</td><td>${S.life}</td></tr>
+      </tbody></table>
+      ${S.turned ? `<p class="note">The tide has turned this cycle. Ascension opens once the bar is full and you hold ⌘ ${F(chk.need)}.</p>` : `<p class="note">The tide turns the first time a whole life repays more Karma than it takes.</p>`}
+      ${S.ascensions ? `<button class="chip" type="button" id="viewLotus">View the lotus</button>` : ""}
+      ${lives.length ? `<table class="kt num"><thead><tr><th>Life</th><th>Reached</th><th>Karma</th></tr></thead><tbody>${lives.map(l => `<tr><td>${l.cycle > 1 ? "C" + l.cycle + " · " : ""}${l.life}</td><td>${R.worldName(l.world)}</td><td class="${l.karmaDelta < 0 ? "bad" : "good"}">${l.karmaDelta > 0 ? "+" : ""}${F(l.karmaDelta)}</td></tr>`).join("")}</tbody></table>` : ""}`;
+      const v = $("viewLotus"); if (v) v.onclick = () => { closeSheet(); openLotus(); };
+    } else if (kind === "prajna") {
+      const info = R.chakraInfo(S), cur = info.current, pv = R.preview(S);
+      body.innerHTML = `<p class="lead">Earned by observing events. Tap the chakra bar to spend it. Unspent Prajna becomes Shakti when you reincarnate.</p>
+      <table class="kt num"><tbody>
+      <tr><td>Held</td><td>${F(S.prajna)}</td></tr>
+      <tr><td>Shakti if you reincarnated now</td><td>♥ ${F(pv.shakti)} (next at ${F(pv.nextShaktiAt)})</td></tr>
+      <tr><td>Per event</td><td>${F(R.prajnaPerEvent(S))}</td></tr>
+      <tr><td>Passion</td><td>×${F(st.passion)}</td></tr>
+      <tr><td>Chakra bar fill</td><td>×${fx2(R.fillBoost(S))}</td></tr>
+      <tr><td>An event about every</td><td>${R.eventInterval(S).toFixed(1)}s</td></tr>
+      <tr><td>Sensation (fill per Prajna)</td><td>×${F(st.sensation)}</td></tr>
+      ${cur >= 0 ? `<tr><td>To finish ${info.list[cur].name}</td><td>${F(info.list[cur].needUnits / st.sensation)} Prajna</td></tr>` : ""}
+      </tbody></table>
+      <p class="note">Every square of the bar boosts Dharma and Prajna ×${B.bar.fillBoostPerSquare}, even partly filled. When all seven are full the bar empties for another lap at higher cost; each completed lap adds +${Math.round(B.bar.lapBoost * 100)}% and pays more Siddhi.</p>
+      <table class="kt num"><thead><tr><th>Chakra (lap ${S.laps + 1})</th><th>Cost (fill)</th><th></th></tr></thead><tbody>
+      ${info.list.map((c, k) => `<tr><td><span style="color:${CHAKRA_COLORS[k]}">■</span> ${c.name}</td><td>${F(c.cost)}</td><td>${c.frac >= 1 ? "full" : Math.floor(c.frac * 100) + "%"}</td></tr>`).join("")}
+      </tbody></table>`;
+    } else if (kind === "world") {
+      const rows = [];
+      for (let i = Math.max(0, S.world - 1); i <= Math.min(R.totalWorlds() - 1, S.world + 4); i++) {
+        rows.push(`<tr${i === S.world ? ' style="font-weight:800"' : ""}><td>${R.worldName(i)}</td><td>${F(R.worldSize(i))} m²</td><td>×${F(R.worldMult(i))}</td></tr>`);
+      }
+      body.innerHTML = `<p class="lead">Each world is bigger than the last and multiplies Dharma and Prajna. You return to Earth at every reincarnation.</p>
+      <table class="kt num"><thead><tr><th>World</th><th>Size</th><th>Gains</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+      <p class="lead num">${F(S.explored)} of ${F(R.worldSize(S.world))} m² explored here · ${F(S.totals.m2)} m² this life.</p>`;
+    }
+  }
+
+  // ---------- reincarnation & ascension ----------
+  function openReincarnate() {
+    if (S.phase !== "life") { S.phase === "ascend" ? openLotus() : openTree(); return; }
+    openSheet("reinc", "End this life");
+    renderReinc();
+  }
+  function renderReinc() {
+    const p = R.preview(S), info = R.chakraInfo(S), chk = R.ascendCheck(S);
+    const showAsc = S.ascensions > 0 || S.seen[6] || S.turned;
+    $("sheetbody").innerHTML = `
+      <p class="lead">Cycle ${S.cycle} · life ${S.life} · ${R.fmtTime(S.playTime)} · reached ${R.worldName(S.world)}</p>
+      <table class="kt num"><tbody>
+        <tr><td>Unspent Prajna ${F(S.prajna)}<br><small style="color:var(--muted)">next ♥ at ${F(p.nextShaktiAt)}</small></td><td>→ <b>♥ ${F(p.shakti)}</b></td></tr>
+        <tr><td>Full squares: ${p.filled} of 7${p.laps ? ` + ${p.laps} lap${p.laps > 1 ? "s" : ""}` : ""}<br><small style="color:var(--muted)">${info.current >= 0 ? `next Ψ +${F(p.nextSq)}: ${F(p.nextSqPrajna)} more Prajna into ${info.list[info.current].name}` : ""}</small></td><td>→ <b>Ψ ${F(p.siddhi)}</b></td></tr>
+        <tr><td>Karma this life</td><td class="${p.karmaDelta < 0 ? "bad" : "good"}">${p.karmaDelta >= 0 ? "+" : ""}${F(p.karmaDelta)}</td></tr>
+      </tbody></table>
+      <p class="lead">You'll lose Dharma, Prajna, flag upgrades, the chakra bar and your world. Time stops until you start the next life, so you can spend Shakti and Siddhi at leisure.</p>
+      <button class="buy big" type="button" id="reincgo">Reincarnate</button>
+      ${showAsc ? `<div class="grp"><h4>Ascension</h4>
+        <p class="lead">Resets Shakti, Siddhi and both trees. You keep Karma and spend it on the lotus, whose upgrades last forever.</p>
+        <ul class="req num"><li class="${chk.full ? "ok" : ""}">Chakra bar full this life</li><li class="${chk.positive ? "ok" : ""}">Karma above zero</li><li class="${S.karma >= chk.need ? "ok" : ""}">⌘ ${F(chk.need)} for a first lotus upgrade</li></ul>
+        <button class="buy big ascend" type="button" id="ascgo" ${chk.ok ? "" : "disabled"}>Ascend</button></div>` : ""}`;
+    $("reincgo").onclick = () => {
+      const r = R.reincarnate(S); clearFlying(); save(); closeSheet();
+      if (r.firstTurn) flash("The tide has turned. This life repaid more Karma than it took.", 6000);
+      else flash(`+♥ ${F(r.shakti)}, +Ψ ${F(r.siddhi)}`, 3000);
+      openTree(r.siddhi > r.shakti); renderUI(true);
+    };
+    const a = $("ascgo"); if (a) a.onclick = () => { if (!R.ascendCheck(S).ok) return; const first = S.ascensions === 0; R.ascend(S); clearFlying(); save(); closeSheet(); playAscend(first); renderUI(true); };
+  }
+  function nextLife() {
+    R.nextLife(S); S.lastSeen = Date.now(); last = performance.now(); save();
+    $("tree").hidden = true; $("lotus").hidden = true;
+    flash(`Life ${S.life} begins${S.world ? " in " + R.worldName(S.world) : " on Earth"}`, 2500);
+    renderUI(true);
+  }
+
+  // ---------- the Shakti wheel and Siddhi spine ----------
+  const HY = 800, RING1 = 104, RING2 = 156;
+  const ANG = { n: -90, ne: -45, e: 0, se: 45, s: 90, sw: 135, w: 180, nw: -135 };
+  const ROWY = r => HY - 178 - r * 92;
+  const SLOTX = { lb: 40, lt: 110, c: 180, rt: 250, rb: 320 };
+  const TAN = "#c9ad8a", TEAL = "#8fc0b8";
+  function nodePos(u) {
+    if (u.tree === "wheel") {
+      if (u.pos === "hub") return [180, HY];
+      const a = ANG[u.pos] * Math.PI / 180, r = u.ring === 1 ? RING1 : RING2;
+      return [180 + Math.cos(a) * r, HY + Math.sin(a) * r];
+    }
+    return [SLOTX[u.slot], ROWY(u.row)];
+  }
+  function nodeColor(u) {
+    if (u.tree === "wheel") return u.pos === "hub" ? "#ffffff" : u.color;
+    if (u.slot === "c") return CHAKRA_COLORS[u.row];
+    return u.slot === "lt" || u.slot === "rt" ? TAN : TEAL;
+  }
+  function openTree(scrollToSpine) {
+    closeSheet();
+    $("tree").hidden = false; $("lotus").hidden = true;
+    if (ui.sel && (!R.def(ui.sel) || R.def(ui.sel).tree === "lotus")) ui.sel = null;
+    drawTree(); renderTreeChrome();
+    const sc = $("treeScroll");
+    requestAnimationFrame(() => { sc.scrollTop = scrollToSpine ? sc.scrollHeight * 0.35 : sc.scrollHeight; });
+  }
+  function closeTree() { $("tree").hidden = true; }
+  $("treeClose").onclick = () => { if (S.phase === "life") closeTree(); };
+  $("toLotus").onclick = () => openLotus();
+  $("treeNext").onclick = () => nextLife();
+
+  function drawTree() {
+    const svg = $("treeSvg");
+    const wheel = B.shaktiTree.map(u => R.def(u.id)), spine = B.siddhiTree.map(u => R.def(u.id));
+    let g = "";
+    g += `<defs><radialGradient id="halo"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+    if (S.ascensions) g += `<circle cx="180" cy="40" r="70" fill="url(#halo)"/>`;
+    const L = (a, b, faint) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1f1a22" stroke-width="${faint ? 3 : 6}" stroke-linecap="round" ${faint ? 'stroke-dasharray="2 8" opacity=".4"' : ""}/>`;
+    g += `<circle cx="180" cy="${HY}" r="${RING1}" fill="none" stroke="#1f1a22" stroke-width="6"/>`;
+    const hub = nodePos(R.def("w_hub"));
+    for (const u of wheel) if (u.pos !== "hub") {
+      const p = nodePos(u);
+      if (u.ring === 1) g += L(hub, p);
+      else { const inner = wheel.find(x => x.pos === u.pos && x.ring === 1); g += L(nodePos(inner), p); }
+    }
+    g += L(hub, [180, HY - RING1]);
+    for (let r = 0; r < 7; r++) {
+      const seen = S.seen[r], y = ROWY(r), below = r === 0 ? [180, HY - RING1] : [180, ROWY(r - 1)];
+      g += L(below, [180, y], !seen);
+      g += L([180, y], [SLOTX.lt, y], !seen) + L([SLOTX.lt, y], [SLOTX.lb, y], !seen);
+      g += L([180, y], [SLOTX.rt, y], !seen) + L([SLOTX.rt, y], [SLOTX.rb, y], !seen);
+    }
+    g += `<text x="${SLOTX.lb + 35}" y="${ROWY(6) - 40}" text-anchor="middle" font-family="Patrick Hand, sans-serif" font-size="16" fill="#6b6270">← away</text>`;
+    g += `<text x="${SLOTX.rb - 35}" y="${ROWY(6) - 40}" text-anchor="middle" font-family="Patrick Hand, sans-serif" font-size="16" fill="#6b6270">playing →</text>`;
+    for (const u of [...wheel, ...spine]) g += nodeSvg(u);
+    svg.innerHTML = g;
+    svg.querySelectorAll(".node").forEach(n => {
+      const pick = () => { ui.sel = n.dataset.id; drawTree(); renderTreeChrome(); };
+      n.addEventListener("click", pick);
+      n.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    });
+  }
+  function nodeSvg(u) {
+    const [x, y] = nodePos(u), hidden = u.tree === "spine" && !S.seen[u.row];
+    const open = R.isOpen(S, u.id), lv = R.level(S, u.id), r = u.pos === "hub" ? 24 : 19;
+    const can = R.canBuy(S, u.id), sel = ui.sel === u.id;
+    const col = nodeColor(u);
+    if (hidden) return `<g class="node" data-id="${u.id}" tabindex="0" role="button" aria-label="Locked: fill the ${B.chakras[u.row].name} chakra"><circle class="body" cx="${x}" cy="${y}" r="${r}" fill="#efe7d6" stroke="#1f1a22" stroke-width="3" stroke-dasharray="4 5" opacity=".55"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-family="Patrick Hand, sans-serif" font-size="17" fill="#8b8090">?</text></g>`;
+    let s = `<g class="node" data-id="${u.id}" tabindex="0" role="button" aria-label="${u.name}, level ${lv}">`;
+    if (can) s += `<circle cx="${x}" cy="${y}" r="${r + 7}" fill="#f6d77a" opacity=".85"/>`;
+    if (sel) s += `<circle cx="${x}" cy="${y}" r="${r + 6}" fill="none" stroke="#1f1a22" stroke-width="3" stroke-dasharray="3 4"/>`;
+    s += `<circle class="body" cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="#1f1a22" stroke-width="5" opacity="${open ? 1 : 0.4}"/>`;
+    const dark = u.pos === "hub" || ["#e2dd2b", "#c4c4c4", "#e4c62b", TAN, TEAL].includes(col);
+    if (u.slot === "c" && !lv) s += `<text x="${x}" y="${y + 6}" text-anchor="middle" font-family="Tiro Devanagari Sanskrit, serif" font-size="15" fill="#fff" opacity=".9">${CHAKRA_BIJA[u.row]}</text>`;
+    if (lv) s += `<text x="${x}" y="${y + 5.5}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="${lv > 99 ? 11 : 15}" fill="${dark ? "#1f1a22" : "#fff"}">${lv}</text>`;
+    if (u.max) {
+      for (let i = 0; i < u.max; i++) {
+        const a = (-90 + (i - (u.max - 1) / 2) * 19) * Math.PI / 180, pr = r + 9;
+        s += `<circle cx="${(x + Math.cos(a) * pr).toFixed(1)}" cy="${(y + Math.sin(a) * pr).toFixed(1)}" r="2.6" fill="${i < lv ? "#1f1a22" : "#fff"}" stroke="#1f1a22" stroke-width="1.2" opacity="${open ? 1 : 0.4}"/>`;
+      }
+    }
+    return s + `</g>`;
+  }
+  function lockReason(u) {
+    if (u.tree === "spine" && !S.seen[u.row]) return `Fill the ${B.chakras[u.row].name} chakra in any life to open this row.`;
+    if (!R.isOpen(S, u.id)) {
+      if (u.tree === "wheel") return `Buy a level of ${B.shaktiTree.find(x => x.pos === u.pos && x.ring === 1).name} first.`;
+      if (u.tree === "spine") {
+        const row = B.siddhiTree.filter(x => x.row === u.row);
+        const need = u.slot === "lt" || u.slot === "rt" ? row.find(x => x.slot === "c") : row.find(x => x.slot === (u.slot === "lb" ? "lt" : "rt"));
+        return `Buy a level of ${need.name} first.`;
+      }
+      if (u.tree === "lotus") return "Buy a level of a node further in along either spiral.";
+    }
+    if (R.maxed(S, u.id)) return "";
+    if (!R.phaseAllows(S, u.id)) return u.tree === "lotus" ? "Karma is spent only at ascension." : "Shakti and Siddhi are spent only between lives.";
+    return "";
+  }
+  const CUR = { shakti: "♥", siddhi: "Ψ", karma: "⌘" };
+  function cardHtml(u) {
+    const lv = R.level(S, u.id), mx = R.maxed(S, u.id), c = R.cost(S, u.id), hidden = u.tree === "spine" && !S.seen[u.row];
+    const why = lockReason(u), can = R.canBuy(S, u.id);
+    if (hidden) return `<h3>Hidden row</h3><span class="k"></span><p class="why">${why}</p>`;
+    return `<h3>${u.name}</h3><span class="k num">Level ${lv}${u.max ? " of " + u.max : ""}</span>
+      <p class="d">${u.desc}</p><p class="e num">${effLine(u)}</p>
+      ${why ? `<p class="why">${why}</p>` : ""}
+      <div class="btns"><button class="buy" type="button" data-cbuy ${can ? "" : "disabled"}>${mx ? "Maxed" : `Buy<small class="num">${CUR[u.currency]} ${F(c)}</small>`}</button>
+      <button class="buy ghost" type="button" data-cmax ${can ? "" : "disabled"}>Buy max</button></div>`;
+  }
+  function wireCard(card, u, redraw) {
+    const b = card.querySelector("[data-cbuy]"), m = card.querySelector("[data-cmax]");
+    if (b) b.onclick = () => { if (R.buy(S, u.id)) { save(); redraw(); } };
+    if (m) m.onclick = () => { const n = R.buyMax(S, u.id); if (n) { save(); flash(`Bought ${n} level${n > 1 ? "s" : ""}`); redraw(); } };
+  }
+  function renderTreeChrome() {
+    $("trShakti").textContent = F(S.shakti); $("trSiddhi").textContent = F(S.siddhi);
+    $("toLotus").hidden = !S.ascensions;
+    const between = S.phase !== "life";
+    $("treeClose").hidden = between;
+    $("treeNext").hidden = !between;
+    const card = $("treeCard");
+    if (ui.sel && R.def(ui.sel) && R.def(ui.sel).tree !== "lotus") {
+      const u = R.def(ui.sel); card.hidden = false; card.innerHTML = cardHtml(u);
+      wireCard(card, u, () => { drawTree(); renderTreeChrome(); });
+    } else card.hidden = true;
+    $("treeHint").textContent = between ? (ui.sel ? "" : "Tap a circle to see it. The wheel is Shakti, the spine is Siddhi.")
+      : "You can look, but Shakti and Siddhi are spent only between lives.";
+  }
+
+  // ---------- the Karma lotus ----------
+  const GOLD_ANGLE = 137.50776 * Math.PI / 180;
+  // Exponential radius makes steps of 5 and 8 read as 5 clockwise and 8 counter-clockwise spirals.
+  const LOTUS_R0 = 50, LOTUS_G = Math.pow(184 / 50, 1 / 39);
+  function lotusPos(i) { const r = LOTUS_R0 * Math.pow(LOTUS_G, i), a = i * GOLD_ANGLE - Math.PI / 2; return [200 + Math.cos(a) * r, 200 + Math.sin(a) * r]; }
+  function openLotus(bloom) {
+    closeSheet();
+    $("lotus").hidden = false; $("tree").hidden = true;
+    drawLotus(bloom); renderLotusChrome();
+  }
+  function closeLotus() { $("lotus").hidden = true; }
+  $("lotusClose").onclick = () => { if (S.phase === "life") closeLotus(); };
+  $("toWheel").onclick = () => openTree();
+  $("lotusNext").onclick = () => nextLife();
+  function drawLotus(bloom) {
+    const n = B.lotusTree.length; let g = `<g class="${bloom ? "bloom" : ""}">`;
+    for (let i = 0; i < n; i++) for (const d of [5, 8]) {
+      const j = i + d; if (j >= n) continue;
+      const a = lotusPos(i), b = lotusPos(j), lit = R.level(S, B.lotusTree[i].id) > 0;
+      // bow each strand slightly along its spiral: steps of 5 turn one way, steps of 8 the other
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], k = d === 5 ? -0.12 : 0.12;
+      g += `<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${(mx - dy * k).toFixed(1)} ${(my + dx * k).toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}" fill="none" stroke="#d9fbff" stroke-width="${lit ? 3.2 : 2}" stroke-linecap="round" opacity="${lit ? 0.95 : 0.35}"/>`;
+    }
+    for (let i = 0; i < n; i++) {
+      const u = R.def(B.lotusTree[i].id), [x, y] = lotusPos(i), lv = R.level(S, u.id), open = R.isOpen(S, u.id);
+      const can = R.canBuy(S, u.id), sel = ui.lotusSel === u.id, r = 8 + Math.min(5, i / 7);
+      g += `<g class="node" data-id="${u.id}" tabindex="0" role="button" aria-label="${u.name}, level ${lv}">`;
+      if (can) g += `<circle cx="${x}" cy="${y}" r="${r + 6}" fill="#ffd36e" opacity=".55"/>`;
+      if (sel) g += `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/>`;
+      g += `<circle class="body" cx="${x}" cy="${y}" r="${r}" fill="${lv ? "#e8457a" : open ? "#7a2a4a" : "#2a2238"}" stroke="${open ? "#ffd0de" : "#5a5070"}" stroke-width="${lv ? 2 : 1.5}"/>`;
+      if (lv) g += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="11" fill="#fff">${lv}</text>`;
+      g += `</g>`;
+    }
+    g += `</g>`;
+    $("lotusSvg").innerHTML = g;
+    $("lotusSvg").querySelectorAll(".node").forEach(nd => {
+      const pick = () => { ui.lotusSel = nd.dataset.id; drawLotus(); renderLotusChrome(); };
+      nd.addEventListener("click", pick);
+      nd.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    });
+  }
+  function renderLotusChrome() {
+    $("loKarma").textContent = F(S.karma);
+    const between = S.phase === "ascend";
+    $("lotusClose").hidden = S.phase !== "life";
+    $("lotusNext").hidden = !between;
+    const card = $("lotusCard");
+    if (ui.lotusSel) { const u = R.def(ui.lotusSel); card.hidden = false; card.innerHTML = cardHtml(u); wireCard(card, u, () => { drawLotus(); renderLotusChrome(); }); }
+    else card.hidden = true;
+    $("lotusHint").textContent = between ? (ui.lotusSel ? "Your Karma debt begins again in the next life." : "Tap a node. Lotus upgrades are permanent, and each opens the nodes beyond it on both spirals.")
+      : "Karma is spent only at ascension.";
+  }
+  function playAscend(first) {
+    // a ball of light leaves the crown of the spine; the lotus blooms above the clouds
+    openTree();
+    const sc = $("treeScroll"); requestAnimationFrame(() => { sc.scrollTop = 0; });
+    const fx = $("ascendFx"); fx.hidden = false;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => { fx.hidden = true; openLotus(true); flash(first ? "The lotus opens. Its upgrades last forever." : `Cycle ${S.cycle} begins. Spend your Karma on the lotus.`, 4000); }, reduce ? 50 : 2500);
+  }
+
+  // ---------- events ----------
+  function eventSVG() {
+    return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 20 Q20 6 36 20 Q20 34 4 20 Z" fill="#fff" stroke="#1f1a22" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="20" r="6" fill="#1f1a22"/><circle cx="22" cy="18" r="2" fill="#fff"/></svg>`;
+  }
+  function spawnEvent() {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "ev"; el.innerHTML = eventSVG();
+    el.setAttribute("aria-label", "Event: tap to observe");
+    const ev = { el, x: 0.3 + Math.random() * 0.4, drift: (Math.random() - 0.5) * 0.25, t: 0, story: STORIES[Math.floor(Math.random() * STORIES.length)] };
+    el.onclick = () => { removeEvent(ev); observe(ev); };
+    $("events").appendChild(el); ui.flying.push(ev);
+  }
+  function removeEvent(ev) { ev.el.remove(); ui.flying = ui.flying.filter(e => e !== ev); }
+  function observe(ev) {
+    ui.observing = ev;
+    openSheet("observe", "An event");
+    const p = R.prajnaPerEvent(S);
+    $("sheetbody").innerHTML = `<p class="story">${ev.story}</p>
+      <p class="lead">You can only watch. Mini-games for nudging the moment come in a later build.</p>
+      <button class="buy big num" type="button" id="obsgo">Observe · +${F(p)} Prajna</button>`;
+    $("obsgo").onclick = () => {
+      if (S.phase !== "life") { closeSheet(); return; }
+      const got = R.resolveEvent(S);
+      closeSheet(); flash(got.twin ? `Twin vision! +${F(got.p)} Prajna` : `+${F(got)} Prajna`); renderUI(true);
+    };
+  }
+  function updateEvents(dtReal, h, w) {
+    const hy = horizonY(h);
+    for (const ev of ui.flying.slice()) {
+      ev.t += dtReal / B.events.travelSeconds;
+      if (ev.t >= 1) { removeEvent(ev); S.totals.missed++; continue; }
+      const z = ev.t * ev.t;
+      const y = hy + 10 + z * (h - 130 - hy);
+      const x = (ev.x + ev.drift * z) * w;
+      const sc = 0.45 + z * 0.8;
+      ev.el.style.transform = `translate(${x}px, ${y}px) scale(${sc})`;
+    }
+  }
+
+  // ---------- test tools ----------
+  function openTest() {
+    openSheet("test", "Test tools");
+    const s = S.settings, life = S.phase === "life";
+    const speeds = [1, 10, 100, 1000];
+    $("sheetbody").innerHTML = `
+      ${life ? "" : `<p class="note">You're between lives, so time is stopped. Start the next life to use the time controls.</p>`}
+      <div class="grp"><h4>Game speed</h4><div class="row">${speeds.map(v => `<button class="chip" type="button" data-speed="${v}" aria-pressed="${s.speed === v}">${v}×</button>`).join("")}</div></div>
+      <div class="grp"><h4>Skip ahead</h4><div class="row">
+        <button class="chip" type="button" data-skip="600">+10 min</button><button class="chip" type="button" data-skip="3600">+1 hour</button>
+        <button class="chip" type="button" data-skip="28800">+8 hours</button><button class="chip" type="button" data-skip="86400">+1 day</button>
+        <button class="chip" type="button" data-off="28800">Away 8 hours</button></div>
+        <p class="lead">Skips play as if you were here, using the simulated player below. "Away" uses offline rules.</p></div>
+      <div class="grp"><h4>Simulated player</h4>
+        <label class="inl"><input type="checkbox" id="autoobs" ${s.autoObserve ? "checked" : ""}> Auto-observe events</label>
+        <label class="inl">Catch rate <input type="range" id="catch" min="0.1" max="1" step="0.05" value="${s.catchRate}"> <b class="num" id="catchv">${Math.round(s.catchRate * 100)}%</b></label>
+        <label class="inl"><input type="checkbox" id="autocommit" ${s.autoCommit ? "checked" : ""}> Auto-fill a chakra when Prajna can complete it</label>
+        <label class="inl"><input type="checkbox" id="autobuy" ${s.autoBuy ? "checked" : ""}> Auto-buy cheapest flag upgrade</label></div>
+      <div class="grp"><h4>Whole lives</h4>
+        <label class="inl">Playing <input type="range" id="lon" min="0.25" max="6" step="0.25" value="${s.lifeOnline || 1}"> <b class="num" id="lonv"></b></label>
+        <label class="inl">Away <input type="range" id="loff" min="0" max="168" step="1" value="${s.lifeOffline ?? 23}"> <b class="num" id="loffv"></b></label>
+        <div class="row"><button class="chip" type="button" data-lives="1">Run 1 life</button><button class="chip" type="button" data-lives="5">Run 5 lives</button>
+          <button class="chip" type="button" data-lives="turn">Until the tide turns</button><button class="chip" type="button" data-lives="ascend">Until ascension</button></div>
+        <p class="lead">Each simulated life plays, goes away, fills chakras it can complete, buys the cheapest upgrades, then ascends if it can or reincarnates, spends on the cheapest open nodes, and starts the next life.</p></div>
+      <div class="grp"><h4>Grant</h4><div class="row">
+        <button class="chip" type="button" data-grant="dharma">+1 min of Dharma</button><button class="chip" type="button" data-grant="prajna">+10 events of Prajna</button></div></div>
+      <div class="grp"><h4>Milestones · <span class="num" id="lifet"></span></h4><ol class="log" id="log"></ol></div>
+      <div class="grp"><h4>Save</h4><div class="row"><button class="chip" type="button" id="exp">Show save code</button><button class="chip" type="button" id="imp">Load save code</button><button class="chip" type="button" id="rst">Start over…</button></div>
+        <textarea id="savebox" hidden aria-label="Save code"></textarea><p class="lead" id="savemsg" hidden></p></div>`;
+    const body = $("sheetbody");
+    body.querySelectorAll("[data-speed]").forEach(b => b.onclick = () => { s.speed = +b.dataset.speed; openTest(); });
+    body.querySelectorAll("[data-skip]").forEach(b => b.onclick = () => { const r = R.advance(S, +b.dataset.skip, simOpts(true)); report("Skipped " + R.fmtTime(+b.dataset.skip), r); });
+    body.querySelectorAll("[data-off]").forEach(b => b.onclick = () => { const r = R.advance(S, +b.dataset.off, { online: false }); report("Away " + R.fmtTime(+b.dataset.off), r); });
+    $("autoobs").onchange = e => s.autoObserve = e.target.checked;
+    $("autocommit").onchange = e => s.autoCommit = e.target.checked;
+    $("autobuy").onchange = e => s.autoBuy = e.target.checked;
+    $("catch").oninput = e => { s.catchRate = +e.target.value; $("catchv").textContent = Math.round(s.catchRate * 100) + "%"; };
+    const lv = () => { $("lonv").textContent = (s.lifeOnline || 1) + "h"; $("loffv").textContent = (s.lifeOffline ?? 23) + "h"; }; lv();
+    $("lon").oninput = e => { s.lifeOnline = +e.target.value; lv(); };
+    $("loff").oninput = e => { s.lifeOffline = +e.target.value; lv(); };
+    body.querySelectorAll("[data-lives]").forEach(b => b.onclick = () => {
+      const want = b.dataset.lives, n = want === "turn" || want === "ascend" ? 120 : +want, t0 = Date.now();
+      let turnedAt = null, ascAt = null, ran = 0;
+      for (let i = 0; i < n && Date.now() - t0 < 20000; i++) {
+        const life = S.life, cyc = S.cycle;
+        const r = R.botLife(S, (s.lifeOnline || 1) * 3600, (s.lifeOffline ?? 23) * 3600, s.catchRate); ran++;
+        if (r.firstTurn && turnedAt === null) turnedAt = `life ${life}`;
+        if (r.ascended) { ascAt = `cycle ${cyc}, life ${life}`; if (want === "ascend") break; }
+        if (want === "turn" && turnedAt) break;
+      }
+      clearFlying(); save(); $("tree").hidden = true; $("lotus").hidden = true; renderUI(true);
+      flash(ascAt && want === "ascend" ? `Ascended at ${ascAt}.` : turnedAt && want === "turn" ? `The tide turned in ${turnedAt}.` : `Ran ${ran} li${ran > 1 ? "ves" : "fe"}. Now on cycle ${S.cycle}, life ${S.life}.`, 4000);
+      openTest();
+    });
+    body.querySelectorAll("[data-grant]").forEach(b => b.onclick = () => {
+      if (b.dataset.grant === "dharma") { const g = R.dharmaPerSec(S, true) * 60; S.dharma += g; flash(`+☸ ${F(g)}`); }
+      else { const g = R.prajnaPerEvent(S) * 10; S.prajna += g; flash(`+${F(g)} Prajna`); }
+      renderUI(true);
+    });
+    $("exp").onclick = () => { const t = $("savebox"); t.hidden = false; t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); try { navigator.clipboard.writeText(t.value).then(() => msg("Copied to the clipboard."), () => msg("Select the code and copy it.")); } catch (e) { msg("Select the code and copy it."); } };
+    $("imp").onclick = () => {
+      const t = $("savebox");
+      if (t.hidden || !t.value.trim()) { t.hidden = false; t.value = ""; t.placeholder = "Paste a save code, then tap Load save code again"; t.focus(); return; }
+      try { S = migrate(JSON.parse(decodeURIComponent(escape(atob(t.value.trim()))))); save(); clearFlying(); msg("Save loaded."); renderUI(true); } catch (e) { msg("That code didn't load. Check it was copied in full."); }
+    };
+    $("rst").onclick = () => {
+      const b = $("rst");
+      if (b.dataset.arm) { const keep = S.settings; S = R.newState(); S.settings = keep; save(); clearFlying(); closeSheet(); $("tree").hidden = true; $("lotus").hidden = true; flash("Everything erased. Life 1 begins on Earth."); renderUI(true); }
+      else { b.dataset.arm = "1"; b.textContent = "Tap again to erase this save"; b.style.background = "#f6d2cf"; }
+    };
+    renderLog();
+  }
+  function msg(t) { const m = $("savemsg"); m.hidden = false; m.textContent = t; }
+  function renderLog() {
+    const l = $("log"); if (!l) return;
+    $("lifet").textContent = `cycle ${S.cycle}, life ${S.life}, ${R.fmtTime(S.playTime)}`;
+    l.innerHTML = S.log.length ? S.log.slice(0, 120).map(e => `<li><span>${(e.cycle || 1) > 1 ? "C" + e.cycle + " " : ""}L${e.life || 1} · ${R.fmtTime(e.t)}</span>${e.text}</li>`).join("") : `<li>Milestones will appear here.</li>`;
+  }
+  function report(label, r) {
+    flash(`${label}: +☸ ${F(r.dharma)}${r.prajna ? `, +${F(r.prajna)} Prajna` : ""}${r.worlds ? `, ${r.worlds} new world${r.worlds > 1 ? "s" : ""}` : ""}`, 3500);
+    renderUI(true); if (ui.sheet === "test") renderLog();
+  }
+  function simOpts(online) {
+    const s = S.settings;
+    return { online, autoObserve: s.autoObserve, catchRate: s.catchRate, autoCommit: s.autoCommit ? "complete" : false, autoBuy: s.autoBuy };
+  }
+  function clearFlying() { for (const ev of ui.flying.slice()) removeEvent(ev); }
+
+  // ---------- HUD ----------
+  function renderUI(force) {
+    const now = performance.now();
+    if (!force && now - ui.lastUI < 100) return;
+    ui.lastUI = now;
+    const realm = R.realmOf(S.world).realm, pal = REALM[realm.id] || REALM.earth;
+    document.documentElement.style.setProperty("--sky", pal.sky);
+    for (const b of flagrow.children) {
+      const shop = B.shops.find(s => s.id === b.dataset.shop);
+      b.classList.toggle("can", R.affordable(S, shop.id));
+      const v = R.stat(S, shop.stat);
+      b.querySelector(".stat").textContent = shop.stat === "selflessness" ? "÷" + fx2(1 / v) : "×" + F(v);
+    }
+    const info = R.chakraInfo(S), sq = bar.children, sens = R.stat(S, "sensation");
+    info.list.forEach((c, k) => {
+      sq[k].querySelector("i").style.height = (c.frac * 100).toFixed(2) + "%";
+      sq[k].classList.toggle("full", c.frac >= 1);
+      sq[k].classList.toggle("cur", k === info.current);
+    });
+    if (info.current >= 0) {
+      const need = info.list[info.current].needUnits / sens;
+      $("barcap").innerHTML = `need<br>${F(need)}`;
+      bar.classList.toggle("ready", S.prajna >= need && S.phase === "life");
+    }
+    $("barboost").textContent = "×" + fx2(R.fillBoost(S));
+    lapTag.hidden = !S.laps; lapTag.textContent = "lap " + (S.laps + 1);
+    $("t-dharma").querySelector(".val").textContent = F(S.dharma);
+    $("t-prajna").querySelector(".val").textContent = F(S.prajna);
+    $("t-shakti").querySelector(".val").textContent = F(S.shakti);
+    $("t-siddhi").querySelector(".val").textContent = F(S.siddhi);
+    const kv = $("t-karma").querySelector(".val");
+    kv.textContent = F(S.karma); kv.className = "val num " + (S.karma < 0 ? "bad" : S.karma > 0 ? "good" : "");
+    const size = R.worldSize(S.world), frac = Math.min(1, S.explored / size);
+    $("wtitle").textContent = R.worldName(S.world);
+    $("wrate").textContent = F(R.speed(S)) + " m²/s";
+    $("trackfill").style.width = (frac * 100).toFixed(2) + "%";
+    $("tracktxt").textContent = frac >= 1 ? "Explored" : (frac * 100).toFixed(frac < 0.1 ? 2 : 1) + "%";
+    $("gate").hidden = !R.blocked(S);
+    const { n } = R.realmOf(S.world); const bn = $("badgen");
+    bn.hidden = realm.count === 1; bn.textContent = n;
+    drawBadge(realm.id);
+    const pv = R.preview(S), chk = R.ascendCheck(S);
+    $("rebirthv").textContent = chk.ok ? "Ascend ✦" : `+${F(pv.shakti)}♥ ${F(pv.siddhi)}Ψ`;
+    $("rebirth").style.background = chk.ok ? "#e7d8ff" : "";
+    const sp = S.settings.speed; $("speedtag").hidden = sp === 1; $("speedtag").textContent = sp + "× speed";
+    if (ui.sheet === "shop") renderShop(false);
+    else if (ui.sheet === "reinc" && now - (ui.lastInfo || 0) > 500) { ui.lastInfo = now; renderReinc(); }
+    else if (ui.sheet && ui.sheet.startsWith("info:") && now - (ui.lastInfo || 0) > 500) { ui.lastInfo = now; renderInfo(); }
+    else if (ui.sheet === "test" && now - (ui.lastInfo || 0) > 1000) { ui.lastInfo = now; renderLog(); }
+  }
+
+  // ---------- canvas: flyover ----------
+  const cv = $("world"), cx = cv.getContext("2d");
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    const r = cv.getBoundingClientRect(); DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = r.width; H = r.height; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  }
+  window.addEventListener("resize", resize); resize();
+  function horizonY(h) { return Math.round(h * 0.25); }
+  const FAR = 40, NEAR = 0.9;
+  const props = [];
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function makeProp(z) {
+    const n = 9, pts = [];
+    for (let i = 0; i < n; i++) pts.push(0.75 + Math.random() * 0.5);
+    return { x: rand(-2.2, 2.2), z, kind: Math.floor(Math.random() * 3), w: rand(0.25, 0.9), hgt: rand(0.25, 0.7), pts, rot: Math.random() * 6.28 };
+  }
+  for (let i = 0; i < 70; i++) props.push(makeProp(rand(NEAR, FAR)));
+  function drawWorld(dtVis) {
+    const realm = R.realmOf(S.world).realm, pal = REALM[realm.id] || REALM.earth;
+    cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const hy = horizonY(H), vx = W / 2;
+    let g = cx.createLinearGradient(0, 0, 0, hy + 40);
+    g.addColorStop(0, pal.sky); g.addColorStop(1, pal.sky2);
+    cx.fillStyle = g; cx.fillRect(0, 0, W, hy + 60);
+    if (realm.id === "space") { cx.fillStyle = "#f2e58a"; for (let i = 0; i < 40; i++) { const sx = (i * 97.3) % W, sy = (i * 53.7) % hy; cx.fillRect(sx, sy, 2, 2); } }
+    cx.beginPath(); cx.moveTo(-10, hy + 30); cx.quadraticCurveTo(vx, hy - 18, W + 10, hy + 30); cx.lineTo(W + 10, H); cx.lineTo(-10, H); cx.closePath();
+    g = cx.createLinearGradient(0, hy, 0, H); g.addColorStop(0, pal.ground2); g.addColorStop(1, pal.ground);
+    cx.fillStyle = g; cx.fill();
+    cx.save(); cx.clip();
+    cx.strokeStyle = pal.road; cx.lineCap = "round";
+    for (const off of [-0.55, -0.12, 0.3]) {
+      cx.lineWidth = 16; cx.globalAlpha = 0.55;
+      cx.beginPath(); cx.moveTo(vx + off * 30, hy); cx.lineTo(vx + off * W * 1.7, H + 20); cx.stroke();
+    }
+    cx.globalAlpha = 1;
+    props.sort((a, b) => b.z - a.z);
+    for (const p of props) {
+      p.z -= dtVis;
+      if (p.z < NEAR) Object.assign(p, makeProp(FAR + rand(0, 4)));
+      const s = 1 / p.z, sx = vx + p.x * W * 0.55 * s * 2, sy = hy + (H - hy) * s * 1.2;
+      if (sy > H + 80) continue;
+      const rw = p.w * W * 0.22 * s * 2, rh = rw * (0.35 + p.hgt * 0.4);
+      cx.globalAlpha = Math.min(1, (FAR - p.z) / 8) * 0.9;
+      cx.fillStyle = pal.blobs[p.kind];
+      cx.beginPath();
+      for (let i = 0; i <= p.pts.length; i++) {
+        const a = p.rot + i / p.pts.length * Math.PI * 2, r = p.pts[i % p.pts.length];
+        const px = sx + Math.cos(a) * rw * r, py = sy + Math.sin(a) * rh * r;
+        i ? cx.lineTo(px, py) : cx.moveTo(px, py);
+      }
+      cx.fill();
+    }
+    cx.globalAlpha = 1; cx.restore();
+    cx.strokeStyle = "rgba(31,26,34,.35)"; cx.lineWidth = 2;
+    cx.beginPath(); cx.moveTo(-10, hy + 30); cx.quadraticCurveTo(vx, hy - 18, W + 10, hy + 30); cx.stroke();
+  }
+  const bcv = $("badgecv"), bx = bcv.getContext("2d"); let badgeFor = "";
+  function drawBadge(id) {
+    if (badgeFor === id) return; badgeFor = id;
+    const c = 76, r = 66; bx.clearRect(0, 0, 152, 152);
+    const pal = REALM[id] || REALM.earth;
+    bx.fillStyle = id === "earth" ? "#4c95d8" : pal.sky; bx.beginPath(); bx.arc(c, c, r, 0, 7); bx.fill();
+    bx.fillStyle = id === "earth" ? "#5fd35a" : pal.road;
+    const blobs = id === "earth" ? [[50, 50, 30, 22], [100, 95, 26, 34], [45, 110, 18, 12]] : [[60, 60, 24, 18], [100, 100, 22, 20], [50, 108, 14, 10], [108, 52, 10, 10]];
+    for (const [x, y, a, b] of blobs) { bx.beginPath(); bx.ellipse(x, y, a, b, 0.5, 0, 7); bx.fill(); }
+  }
+
+  // ---------- main loop ----------
+  let last = performance.now(), saveT = 0;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  function frame(now) {
+    const dtReal = Math.min(1, (now - last) / 1000); last = now;
+    const living = S.phase === "life";
+    if (living) {
+      const r = R.advance(S, dtReal * S.settings.speed, simOpts(true));
+      for (let i = 0; i < r.eventsDue; i++) {
+        if (ui.flying.length < 3 && ui.sheet !== "observe") spawnEvent(); else S.totals.missed++;
+      }
+    }
+    const vis = living ? Math.min(9, 1.2 + Math.log10(1 + R.speed(S)) * 1.4) * (R.blocked(S) ? 0 : 1) * (reduceMotion.matches ? 0.3 : 1) : 0;
+    drawWorld(vis * dtReal);
+    updateEvents(living ? dtReal : 0, H, W);
+    renderUI(false);
+    saveT += dtReal; if (saveT > 5) { saveT = 0; save(); }
+    requestAnimationFrame(frame);
+  }
+  function catchUp() {
+    const away = (Date.now() - (S.lastSeen || Date.now())) / 1000;
+    if (away > 30 && S.phase === "life") {
+      const r = R.advance(S, away, { online: false });
+      flash(`Welcome back. While you were away ${R.fmtTime(away)}: +☸ ${F(r.dharma)}${r.prajna ? `, +${F(r.prajna)} Prajna` : ""}${r.worlds ? ` and ${r.worlds} new world${r.worlds > 1 ? "s" : ""}` : ""}`, 4500);
+    }
+    S.lastSeen = Date.now(); last = performance.now();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else catchUp(); });
+  window.addEventListener("pagehide", save);
+
+  catchUp();
+  if (S.phase === "rebirth") openTree();
+  else if (S.phase === "ascend") openLotus();
+  if (freshNote) flash("This version changes the whole economy, so it starts a fresh save.", 5000);
+  else if (!S.log.length && S.playTime < 1 && S.phase === "life") flash("Explore to earn Dharma. Tap the eye when an event flies toward you.", 5000);
+  renderUI(true);
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body></html>

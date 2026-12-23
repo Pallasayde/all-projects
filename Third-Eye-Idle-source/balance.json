@@ -1,0 +1,1250 @@
+{
+ "version": 3,
+ "exploration": {
+  "baseSpeed": 4,
+  "dharmaPerM2": 0.125,
+  "offlineRateBase": 0.25,
+  "eventSpeedExponent": 0.5
+ },
+ "worlds": {
+  "baseSize": 12000000.0,
+  "realms": [
+   {
+    "id": "earth",
+    "name": "Earth",
+    "count": 1,
+    "sizeGrowth": 1,
+    "multGrowth": 1
+   },
+   {
+    "id": "space",
+    "name": "Space",
+    "count": 9,
+    "sizeGrowth": 2.5,
+    "multGrowth": 3
+   },
+   {
+    "id": "astral",
+    "name": "Astral",
+    "count": 99,
+    "sizeGrowth": 1.5,
+    "multGrowth": 1.6
+   },
+   {
+    "id": "divine",
+    "name": "Divine",
+    "count": 999,
+    "sizeGrowth": 1.15,
+    "multGrowth": 1.2,
+    "requiresKarma": 0
+   }
+  ]
+ },
+ "events": {
+  "baseInterval": 10,
+  "basePrajna": 4,
+  "travelSeconds": 5.5,
+  "defaultCatchRate": 0.8
+ },
+ "karma": {
+  "lossPerM2": 100000.0,
+  "lossPerPrajna": 2500
+ },
+ "chakras": [
+  {
+   "name": "Root",
+   "sanskrit": "Muladhara",
+   "cost": 1800
+  },
+  {
+   "name": "Sacral",
+   "sanskrit": "Svadhisthana",
+   "cost": 216000
+  },
+  {
+   "name": "Solar Plexus",
+   "sanskrit": "Manipura",
+   "cost": 25920000
+  },
+  {
+   "name": "Heart",
+   "sanskrit": "Anahata",
+   "cost": 3110400000
+  },
+  {
+   "name": "Throat",
+   "sanskrit": "Vishuddha",
+   "cost": 373248000000
+  },
+  {
+   "name": "Third Eye",
+   "sanskrit": "Ajna",
+   "cost": 44789760000000
+  },
+  {
+   "name": "Crown",
+   "sanskrit": "Sahasrara",
+   "cost": 5374771200000000
+  }
+ ],
+ "bar": {
+  "fillBoostPerSquare": 1.3,
+  "lapBoost": 1,
+  "lapCostMult": 1000000.0,
+  "lapSiddhiMult": 3
+ },
+ "reincarnation": {
+  "shaktiScale": 1,
+  "shaktiExponent": 0.3,
+  "siddhiPerChakra": [
+   1,
+   2,
+   4,
+   8,
+   16,
+   32,
+   64
+  ]
+ },
+ "shops": [
+  {
+   "id": "red",
+   "stat": "passion",
+   "statName": "Passion",
+   "syllable": "ह्रीः",
+   "effect": "Prajna per observation",
+   "upgrades": [
+    {
+     "id": "passion1",
+     "name": "Open Heart",
+     "add": 0.25,
+     "baseCost": 8,
+     "growth": 1.5
+    }
+   ]
+  },
+  {
+   "id": "green",
+   "stat": "volition",
+   "statName": "Volition",
+   "syllable": "अ",
+   "effect": "Exploration speed and how often events appear",
+   "upgrades": [
+    {
+     "id": "volition1",
+     "name": "Light Body",
+     "add": 0.2,
+     "baseCost": 5,
+     "growth": 1.45
+    }
+   ]
+  },
+  {
+   "id": "yellow",
+   "stat": "sensation",
+   "statName": "Sensation",
+   "syllable": "त्रं",
+   "effect": "How much each Prajna fills the chakra bar",
+   "upgrades": [
+    {
+     "id": "sensation1",
+     "name": "Subtle Senses",
+     "add": 0.25,
+     "baseCost": 12,
+     "growth": 1.55
+    },
+    {
+     "id": "shaktiConv1",
+     "name": "Fertile Ground",
+     "affects": "shaktiConv",
+     "add": 0.2,
+     "baseCost": 150,
+     "growth": 3.5,
+     "desc": "Shakti at your next reincarnation"
+    }
+   ]
+  },
+  {
+   "id": "blue",
+   "stat": "perception",
+   "statName": "Perception",
+   "syllable": "हूँ",
+   "effect": "Dharma earned per m² explored",
+   "upgrades": [
+    {
+     "id": "perception1",
+     "name": "Clear Sight",
+     "add": 0.25,
+     "baseCost": 6,
+     "growth": 1.45
+    },
+    {
+     "id": "siddhiConv1",
+     "name": "Clear Seeing",
+     "affects": "siddhiConv",
+     "add": 0.2,
+     "baseCost": 200,
+     "growth": 3.5,
+     "desc": "Siddhi at your next reincarnation"
+    }
+   ]
+  },
+  {
+   "id": "white",
+   "stat": "selflessness",
+   "statName": "Selflessness",
+   "syllable": "ॐ",
+   "effect": "Divides the Karma you lose",
+   "upgrades": [
+    {
+     "id": "selfless1",
+     "name": "Quiet Ego",
+     "add": 0.02,
+     "baseCost": 30,
+     "growth": 1.6
+    }
+   ]
+  }
+ ],
+ "shaktiTree": [
+  {
+   "id": "w_hub",
+   "pos": "hub",
+   "name": "Stillness",
+   "kind": "offlineRate",
+   "add": 0.075,
+   "max": 10,
+   "baseCost": 2,
+   "growth": 2.2,
+   "desc": "Offline gains, as a share of your online rate"
+  },
+  {
+   "id": "w_passion",
+   "pos": "w",
+   "ring": 1,
+   "name": "Great Passion",
+   "kind": "statMult",
+   "stat": "passion",
+   "mult": 2,
+   "max": 5,
+   "baseCost": 1,
+   "growth": 4.5,
+   "color": "#e0523f",
+   "desc": "Multiplies Passion"
+  },
+  {
+   "id": "w_passion2",
+   "pos": "w",
+   "ring": 2,
+   "name": "Passion Flag",
+   "kind": "flagBoost",
+   "target": "passion1",
+   "add": 0.05,
+   "baseCost": 10,
+   "growth": 2.5,
+   "color": "#e0523f",
+   "desc": "Extra Passion from each flag level"
+  },
+  {
+   "id": "w_volition",
+   "pos": "sw",
+   "ring": 1,
+   "name": "Great Volition",
+   "kind": "statMult",
+   "stat": "volition",
+   "mult": 2,
+   "max": 5,
+   "baseCost": 1,
+   "growth": 4.5,
+   "color": "#5ad62a",
+   "desc": "Multiplies Volition"
+  },
+  {
+   "id": "w_volition2",
+   "pos": "sw",
+   "ring": 2,
+   "name": "Volition Flag",
+   "kind": "flagBoost",
+   "target": "volition1",
+   "add": 0.05,
+   "baseCost": 10,
+   "growth": 2.5,
+   "color": "#5ad62a",
+   "desc": "Extra Volition from each flag level"
+  },
+  {
+   "id": "w_sensation",
+   "pos": "s",
+   "ring": 1,
+   "name": "Great Sensation",
+   "kind": "statMult",
+   "stat": "sensation",
+   "mult": 2,
+   "max": 5,
+   "baseCost": 1,
+   "growth": 4.5,
+   "color": "#e2dd2b",
+   "desc": "Multiplies Sensation"
+  },
+  {
+   "id": "w_sensation2",
+   "pos": "s",
+   "ring": 2,
+   "name": "Sensation Flag",
+   "kind": "flagBoost",
+   "target": "sensation1",
+   "add": 0.05,
+   "baseCost": 10,
+   "growth": 2.5,
+   "color": "#e2dd2b",
+   "desc": "Extra Sensation from each flag level"
+  },
+  {
+   "id": "w_perception",
+   "pos": "se",
+   "ring": 1,
+   "name": "Great Perception",
+   "kind": "statMult",
+   "stat": "perception",
+   "mult": 2,
+   "max": 5,
+   "baseCost": 1,
+   "growth": 4.5,
+   "color": "#239fdc",
+   "desc": "Multiplies Perception"
+  },
+  {
+   "id": "w_perception2",
+   "pos": "se",
+   "ring": 2,
+   "name": "Perception Flag",
+   "kind": "flagBoost",
+   "target": "perception1",
+   "add": 0.05,
+   "baseCost": 10,
+   "growth": 2.5,
+   "color": "#239fdc",
+   "desc": "Extra Perception from each flag level"
+  },
+  {
+   "id": "w_selflessness",
+   "pos": "e",
+   "ring": 1,
+   "name": "Deep Selflessness",
+   "kind": "selflessAdd",
+   "add": 0.5,
+   "max": 5,
+   "baseCost": 2,
+   "growth": 4.5,
+   "color": "#c4c4c4",
+   "desc": "Selflessness, which divides Karma losses"
+  },
+  {
+   "id": "w_selflessness2",
+   "pos": "e",
+   "ring": 2,
+   "name": "Humble Flag",
+   "kind": "flagBoost",
+   "target": "selfless1",
+   "add": 0.005,
+   "baseCost": 20,
+   "growth": 2.5,
+   "color": "#c4c4c4",
+   "desc": "Extra Selflessness from each white-flag level"
+  },
+  {
+   "id": "w_fertile",
+   "pos": "nw",
+   "ring": 1,
+   "name": "Fertile Ground",
+   "kind": "shaktiConv",
+   "mult": 1.25,
+   "max": 5,
+   "baseCost": 3,
+   "growth": 4,
+   "color": "#a7a11d",
+   "desc": "Shakti from unspent Prajna"
+  },
+  {
+   "id": "w_fertile2",
+   "pos": "nw",
+   "ring": 2,
+   "name": "Fertile Flag",
+   "kind": "flagBoost",
+   "target": "shaktiConv1",
+   "add": 0.05,
+   "baseCost": 25,
+   "growth": 2.6,
+   "color": "#a7a11d",
+   "desc": "Extra Shakti from each yellow-flag Fertile Ground level"
+  },
+  {
+   "id": "w_clear",
+   "pos": "ne",
+   "ring": 1,
+   "name": "Clear Seeing",
+   "kind": "siddhiConvAll",
+   "mult": 1.25,
+   "max": 5,
+   "baseCost": 3,
+   "growth": 4,
+   "color": "#1d77a8",
+   "desc": "Siddhi from every chakra"
+  },
+  {
+   "id": "w_clear2",
+   "pos": "ne",
+   "ring": 2,
+   "name": "Seeing Flag",
+   "kind": "flagBoost",
+   "target": "siddhiConv1",
+   "add": 0.05,
+   "baseCost": 25,
+   "growth": 2.6,
+   "color": "#1d77a8",
+   "desc": "Extra Siddhi from each blue-flag Clear Seeing level"
+  }
+ ],
+ "siddhiTree": [
+  {
+   "id": "sp_c0",
+   "row": 0,
+   "slot": "c",
+   "name": "Root Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Root chakra",
+   "chakra": 0,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 2,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c1",
+   "row": 1,
+   "slot": "c",
+   "name": "Sacral Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Sacral chakra",
+   "chakra": 1,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 4,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c2",
+   "row": 2,
+   "slot": "c",
+   "name": "Solar Plexus Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Solar Plexus chakra",
+   "chakra": 2,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 6,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c3",
+   "row": 3,
+   "slot": "c",
+   "name": "Heart Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Heart chakra",
+   "chakra": 3,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 8,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c4",
+   "row": 4,
+   "slot": "c",
+   "name": "Throat Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Throat chakra",
+   "chakra": 4,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 10,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c5",
+   "row": 5,
+   "slot": "c",
+   "name": "Third Eye Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Third Eye chakra",
+   "chakra": 5,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 12,
+   "growth": 2.6
+  },
+  {
+   "id": "sp_c6",
+   "row": 6,
+   "slot": "c",
+   "name": "Crown Siddhi",
+   "kind": "siddhiConv",
+   "desc": "Siddhi from a full Crown chakra",
+   "chakra": 6,
+   "mult": 1.25,
+   "max": 8,
+   "baseCost": 14,
+   "growth": 2.6
+  },
+  {
+   "id": "l_dream",
+   "row": 0,
+   "slot": "lt",
+   "name": "Dream Witness",
+   "kind": "offlinePrajna",
+   "desc": "Observe events while away, as a share of your online rate",
+   "add": 0.05,
+   "max": 10,
+   "baseCost": 3,
+   "growth": 2.2
+  },
+  {
+   "id": "r_pace",
+   "row": 0,
+   "slot": "rt",
+   "name": "Pilgrim's Pace",
+   "kind": "dharmaOnline",
+   "desc": "Dharma while playing",
+   "mult": 1.3,
+   "max": 5,
+   "baseCost": 2,
+   "growth": 2.2
+  },
+  {
+   "id": "kl_rest",
+   "row": 0,
+   "slot": "lb",
+   "name": "Rest",
+   "kind": "karmaOffline",
+   "desc": "Karma per minute away",
+   "value": 200,
+   "valueMult": 2,
+   "baseCost": 1,
+   "growth": 2
+  },
+  {
+   "id": "kr_presence",
+   "row": 0,
+   "slot": "rb",
+   "name": "Presence",
+   "kind": "karmaOnline",
+   "desc": "Karma per minute playing",
+   "value": 2000,
+   "valueMult": 2,
+   "baseCost": 1,
+   "growth": 2
+  },
+  {
+   "id": "l_inherit",
+   "row": 1,
+   "slot": "lt",
+   "name": "Inheritance",
+   "kind": "startDharma",
+   "desc": "Dharma at the start of each life",
+   "value": 200,
+   "valueMult": 6,
+   "max": 5,
+   "baseCost": 4,
+   "growth": 2.5
+  },
+  {
+   "id": "r_twin",
+   "row": 1,
+   "slot": "rt",
+   "name": "Twin Visions",
+   "kind": "doubleEvent",
+   "desc": "Chance an observed event counts twice",
+   "add": 0.08,
+   "max": 5,
+   "baseCost": 4,
+   "growth": 2.5
+  },
+  {
+   "id": "kl_devotion",
+   "row": 1,
+   "slot": "lb",
+   "name": "Devotion",
+   "kind": "karmaChakra",
+   "desc": "Karma per chakra square filled",
+   "value": 100000.0,
+   "valueMult": 3,
+   "baseCost": 3,
+   "growth": 2.2
+  },
+  {
+   "id": "kr_kind",
+   "row": 1,
+   "slot": "rb",
+   "name": "Kindness",
+   "kind": "karmaObs",
+   "desc": "Karma per event observed",
+   "value": 500,
+   "valueMult": 2,
+   "baseCost": 3,
+   "growth": 2
+  },
+  {
+   "id": "l_gift",
+   "row": 2,
+   "slot": "lt",
+   "name": "Pilgrim's Gift",
+   "kind": "worldGift",
+   "desc": "Prajna when you finish exploring a world, in events' worth",
+   "value": 5,
+   "valueMult": 2,
+   "max": 5,
+   "baseCost": 6,
+   "growth": 2.5
+  },
+  {
+   "id": "r_eager",
+   "row": 2,
+   "slot": "rt",
+   "name": "Eager Eye",
+   "kind": "eventRate",
+   "desc": "How often events appear",
+   "mult": 1.1,
+   "max": 5,
+   "baseCost": 6,
+   "growth": 2.5
+  },
+  {
+   "id": "kl_rest2",
+   "row": 2,
+   "slot": "lb",
+   "name": "Deep Rest",
+   "kind": "karmaOffline",
+   "desc": "Karma per minute away",
+   "value": 50000.0,
+   "valueMult": 2,
+   "baseCost": 8,
+   "growth": 2.2
+  },
+  {
+   "id": "kr_kind2",
+   "row": 2,
+   "slot": "rb",
+   "name": "Great Kindness",
+   "kind": "karmaObs",
+   "desc": "Karma per event observed",
+   "value": 100000.0,
+   "valueMult": 2,
+   "baseCost": 8,
+   "growth": 2.2
+  },
+  {
+   "id": "l_kindle",
+   "row": 3,
+   "slot": "lt",
+   "name": "Kindled Shakti",
+   "kind": "shaktiConv",
+   "desc": "Shakti from unspent Prajna",
+   "mult": 1.2,
+   "max": 5,
+   "baseCost": 10,
+   "growth": 3
+  },
+  {
+   "id": "r_momentum",
+   "row": 3,
+   "slot": "rt",
+   "name": "Momentum",
+   "kind": "momentum",
+   "desc": "Prajna per event, for each full chakra square this life",
+   "add": 0.05,
+   "max": 5,
+   "baseCost": 10,
+   "growth": 3
+  },
+  {
+   "id": "kl_effort",
+   "row": 3,
+   "slot": "lb",
+   "name": "Right Effort",
+   "kind": "karmaM2",
+   "desc": "Karma per m² explored",
+   "value": 20,
+   "valueMult": 1.6,
+   "baseCost": 12,
+   "growth": 2.8
+  },
+  {
+   "id": "kr_mind",
+   "row": 3,
+   "slot": "rb",
+   "name": "Right Mindfulness",
+   "kind": "karmaPrajna",
+   "desc": "Karma per Prajna gained",
+   "value": 0.5,
+   "valueMult": 1.6,
+   "baseCost": 12,
+   "growth": 2.8
+  },
+  {
+   "id": "l_roots",
+   "row": 4,
+   "slot": "lt",
+   "name": "Deep Roots",
+   "kind": "deepRoots",
+   "desc": "How strongly each world multiplies Dharma",
+   "add": 0.04,
+   "max": 5,
+   "baseCost": 16,
+   "growth": 3
+  },
+  {
+   "id": "r_open",
+   "row": 4,
+   "slot": "rt",
+   "name": "Open Hand",
+   "kind": "prajnaMult",
+   "desc": "Prajna per event",
+   "mult": 1.3,
+   "max": 5,
+   "baseCost": 16,
+   "growth": 3
+  },
+  {
+   "id": "kl_effort2",
+   "row": 4,
+   "slot": "lb",
+   "name": "Right Effort II",
+   "kind": "karmaM2",
+   "desc": "Karma per m² explored",
+   "value": 200,
+   "valueMult": 1.6,
+   "baseCost": 40,
+   "growth": 2.8
+  },
+  {
+   "id": "kr_mind2",
+   "row": 4,
+   "slot": "rb",
+   "name": "Right Mindfulness II",
+   "kind": "karmaPrajna",
+   "desc": "Karma per Prajna gained",
+   "value": 5,
+   "valueMult": 1.6,
+   "baseCost": 40,
+   "growth": 2.8
+  },
+  {
+   "id": "l_oldsoul",
+   "row": 5,
+   "slot": "lt",
+   "name": "Old Soul",
+   "kind": "startWorld",
+   "desc": "Start each life further out",
+   "add": 1,
+   "max": 5,
+   "baseCost": 30,
+   "growth": 3
+  },
+  {
+   "id": "r_wide",
+   "row": 5,
+   "slot": "rt",
+   "name": "Wide Sight",
+   "kind": "dharmaAll",
+   "desc": "Dharma, playing or away",
+   "mult": 1.3,
+   "max": 5,
+   "baseCost": 30,
+   "growth": 3
+  },
+  {
+   "id": "kl_devotion2",
+   "row": 5,
+   "slot": "lb",
+   "name": "Great Devotion",
+   "kind": "karmaChakra",
+   "desc": "Karma per chakra square filled",
+   "value": 1000000000.0,
+   "valueMult": 3,
+   "baseCost": 80,
+   "growth": 2.5
+  },
+  {
+   "id": "kr_presence2",
+   "row": 5,
+   "slot": "rb",
+   "name": "Great Presence",
+   "kind": "karmaOnline",
+   "desc": "Karma per minute playing",
+   "value": 10000000.0,
+   "valueMult": 2,
+   "baseCost": 80,
+   "growth": 2.5
+  },
+  {
+   "id": "l_longdream",
+   "row": 6,
+   "slot": "lt",
+   "name": "Long Dream",
+   "kind": "offlinePrajnaMult",
+   "desc": "Prajna observed while away",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 60,
+   "growth": 3
+  },
+  {
+   "id": "r_wheel",
+   "row": 6,
+   "slot": "rt",
+   "name": "Turning Wheel",
+   "kind": "lapSiddhi",
+   "desc": "Siddhi multiplier for each lap of the bar",
+   "add": 0.5,
+   "max": 5,
+   "baseCost": 60,
+   "growth": 3
+  },
+  {
+   "id": "kl_effort3",
+   "row": 6,
+   "slot": "lb",
+   "name": "Right Effort III",
+   "kind": "karmaM2",
+   "desc": "Karma per m² explored",
+   "value": 2000,
+   "valueMult": 1.6,
+   "baseCost": 200,
+   "growth": 2.8
+  },
+  {
+   "id": "kr_mind3",
+   "row": 6,
+   "slot": "rb",
+   "name": "Right Mindfulness III",
+   "kind": "karmaPrajna",
+   "desc": "Karma per Prajna gained",
+   "value": 50,
+   "valueMult": 1.6,
+   "baseCost": 200,
+   "growth": 2.8
+  }
+ ],
+ "lotusTree": [
+  {
+   "id": "lo0",
+   "name": "Eternal Passion",
+   "kind": "statMult",
+   "desc": "Multiplies Passion, forever",
+   "stat": "passion",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo1",
+   "name": "Eternal Volition",
+   "kind": "statMult",
+   "desc": "Multiplies Volition, forever",
+   "stat": "volition",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo2",
+   "name": "Eternal Sensation",
+   "kind": "statMult",
+   "desc": "Multiplies Sensation, forever",
+   "stat": "sensation",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo3",
+   "name": "Eternal Perception",
+   "kind": "statMult",
+   "desc": "Multiplies Perception, forever",
+   "stat": "perception",
+   "mult": 1.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo4",
+   "name": "Eternal Selflessness",
+   "kind": "selflessAdd",
+   "desc": "Selflessness, which divides Karma losses",
+   "add": 0.5,
+   "max": 5,
+   "baseCost": 1000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo5",
+   "name": "Merit",
+   "kind": "goodKarma",
+   "desc": "All good Karma",
+   "mult": 1.25,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo6",
+   "name": "Abundance",
+   "kind": "dharmaAll",
+   "desc": "Dharma, playing or away",
+   "mult": 1.5,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo7",
+   "name": "Insight",
+   "kind": "prajnaMult",
+   "desc": "Prajna per event",
+   "mult": 1.5,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo8",
+   "name": "Strength",
+   "kind": "shaktiConv",
+   "desc": "Shakti from unspent Prajna",
+   "mult": 1.25,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo9",
+   "name": "Attainment",
+   "kind": "siddhiConvAll",
+   "desc": "Siddhi from every chakra",
+   "mult": 1.25,
+   "baseCost": 8000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo10",
+   "name": "Wakefulness",
+   "kind": "offlineRate",
+   "desc": "Offline gains, as a share of your online rate",
+   "add": 0.05,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo11",
+   "name": "Seed of Shakti",
+   "kind": "startShakti",
+   "desc": "Shakti at the start of each cycle",
+   "value": 20,
+   "valueMult": 4,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo12",
+   "name": "Seed of Siddhi",
+   "kind": "startSiddhi",
+   "desc": "Siddhi at the start of each cycle",
+   "value": 10,
+   "valueMult": 4,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo13",
+   "name": "Swift Bar",
+   "kind": "chakraCost",
+   "desc": "Prajna needed to fill each chakra",
+   "mult": 0.8,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo14",
+   "name": "Light Purse",
+   "kind": "flagCost",
+   "desc": "Cost of flag upgrades",
+   "mult": 0.85,
+   "baseCost": 64000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo15",
+   "name": "Wheel of Return",
+   "kind": "lapSiddhi",
+   "desc": "Siddhi multiplier for each lap of the bar",
+   "add": 0.5,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo16",
+   "name": "Many Visions",
+   "kind": "eventRate",
+   "desc": "How often events appear",
+   "mult": 1.1,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo17",
+   "name": "Gentle Tread",
+   "kind": "selflessAdd",
+   "desc": "Selflessness, which divides Karma losses",
+   "add": 0.25,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo18",
+   "name": "Old Soul",
+   "kind": "startWorld",
+   "desc": "Start each life further out",
+   "add": 1,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo19",
+   "name": "Remembrance",
+   "kind": "keepFlags",
+   "desc": "Flag upgrade levels kept at reincarnation",
+   "add": 0.05,
+   "baseCost": 512000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo20",
+   "name": "Merit II",
+   "kind": "goodKarma",
+   "desc": "All good Karma",
+   "mult": 1.25,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo21",
+   "name": "Abundance II",
+   "kind": "dharmaAll",
+   "desc": "Dharma, playing or away",
+   "mult": 1.5,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo22",
+   "name": "Insight II",
+   "kind": "prajnaMult",
+   "desc": "Prajna per event",
+   "mult": 1.5,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo23",
+   "name": "Strength II",
+   "kind": "shaktiConv",
+   "desc": "Shakti from unspent Prajna",
+   "mult": 1.25,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo24",
+   "name": "Attainment II",
+   "kind": "siddhiConvAll",
+   "desc": "Siddhi from every chakra",
+   "mult": 1.25,
+   "baseCost": 4096000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo25",
+   "name": "Wakefulness II",
+   "kind": "offlineRate",
+   "desc": "Offline gains, as a share of your online rate",
+   "add": 0.05,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo26",
+   "name": "Seed of Shakti II",
+   "kind": "startShakti",
+   "desc": "Shakti at the start of each cycle",
+   "value": 20,
+   "valueMult": 4,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo27",
+   "name": "Seed of Siddhi II",
+   "kind": "startSiddhi",
+   "desc": "Siddhi at the start of each cycle",
+   "value": 10,
+   "valueMult": 4,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo28",
+   "name": "Swift Bar II",
+   "kind": "chakraCost",
+   "desc": "Prajna needed to fill each chakra",
+   "mult": 0.8,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo29",
+   "name": "Light Purse II",
+   "kind": "flagCost",
+   "desc": "Cost of flag upgrades",
+   "mult": 0.85,
+   "baseCost": 32768000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo30",
+   "name": "Wheel of Return II",
+   "kind": "lapSiddhi",
+   "desc": "Siddhi multiplier for each lap of the bar",
+   "add": 0.5,
+   "baseCost": 262144000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo31",
+   "name": "Many Visions II",
+   "kind": "eventRate",
+   "desc": "How often events appear",
+   "mult": 1.1,
+   "baseCost": 262144000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo32",
+   "name": "Gentle Tread II",
+   "kind": "selflessAdd",
+   "desc": "Selflessness, which divides Karma losses",
+   "add": 0.25,
+   "baseCost": 262144000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo33",
+   "name": "Old Soul II",
+   "kind": "startWorld",
+   "desc": "Start each life further out",
+   "add": 1,
+   "baseCost": 262144000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo34",
+   "name": "Remembrance II",
+   "kind": "keepFlags",
+   "desc": "Flag upgrade levels kept at reincarnation",
+   "add": 0.05,
+   "baseCost": 262144000.0,
+   "growth": 3,
+   "max": 5
+  },
+  {
+   "id": "lo35",
+   "name": "Merit III",
+   "kind": "goodKarma",
+   "desc": "All good Karma",
+   "mult": 1.25,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo36",
+   "name": "Abundance III",
+   "kind": "dharmaAll",
+   "desc": "Dharma, playing or away",
+   "mult": 1.5,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo37",
+   "name": "Insight III",
+   "kind": "prajnaMult",
+   "desc": "Prajna per event",
+   "mult": 1.5,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo38",
+   "name": "Strength III",
+   "kind": "shaktiConv",
+   "desc": "Shakti from unspent Prajna",
+   "mult": 1.25,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  },
+  {
+   "id": "lo39",
+   "name": "Attainment III",
+   "kind": "siddhiConvAll",
+   "desc": "Siddhi from every chakra",
+   "mult": 1.25,
+   "baseCost": 2097152000.0,
+   "growth": 3
+  }
+ ],
+ "ascension": {
+  "lotusCostScale": 1000000000000.0
+ },
+ "bot": {
+  "onlineHoursPerLife": 1,
+  "offlineHoursPerLife": 23
+ }
+}

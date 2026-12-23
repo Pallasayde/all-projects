@@ -1,0 +1,73 @@
+<div id="app">
+  <canvas id="world" aria-hidden="true"></canvas>
+
+  <div id="flags">
+    <svg class="string" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M2 8 Q50 22 98 6" fill="none" stroke="#1f1a22" stroke-width="0.9" vector-effect="non-scaling-stroke" style="stroke-width:3px"/></svg>
+    <div class="flagrow" id="flagrow"></div>
+  </div>
+
+  <span id="speedtag" hidden></span>
+  <button id="testbtn" type="button">Test tools</button>
+
+  <div id="chakras">
+    <button id="bar" type="button" aria-label="Chakra bar: tap to spend Prajna"></button>
+    <div class="cap num" id="barcap">—</div>
+    <div class="cap num boost" id="barboost" title="Bar fill boost to Dharma and Prajna">×1</div>
+  </div>
+
+  <div id="tags">
+    <button class="tag" id="t-dharma" type="button" style="--g:#b8b8b8" aria-label="Dharma"><div class="gem"><span>☸</span></div><div class="val num">0</div></button>
+    <button class="tag" id="t-prajna" type="button" style="--g:#f6e7c1" aria-label="Prajna"><div class="gem"><span class="dev">प्र</span></div><div class="val num">0</div></button>
+    <button class="tag" id="t-shakti" type="button" style="--g:#c9a861" aria-label="Shakti tree"><div class="gem"><span>♥</span></div><div class="val num">0</div></button>
+    <button class="tag" id="t-siddhi" type="button" style="--g:#f2dfaa" aria-label="Siddhi tree"><div class="gem"><span>Ψ</span></div><div class="val num">0</div></button>
+    <button class="tag" id="t-karma" type="button" style="--g:#a5876b" aria-label="Karma"><div class="gem"><span>⌘</span></div><div class="val num">0</div></button>
+  </div>
+
+  <div id="events"></div>
+
+  <div id="foot">
+    <button id="badge" type="button" aria-label="World info"><canvas id="badgecv" width="152" height="152"></canvas><span class="n num" id="badgen" hidden></span></button>
+    <div id="explore">
+      <div id="wname"><span id="wtitle">Earth</span><small class="num" id="wrate"></small></div>
+      <div id="track"><i id="trackfill"></i><span class="num" id="tracktxt">0%</span></div>
+      <div id="gate" hidden>Divine realms need Karma ≥ 0</div>
+    </div>
+    <button id="rebirth" type="button" aria-label="Reincarnate"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M30 13a12 12 0 1 0 2 11" fill="none" stroke="#1f1a22" stroke-width="3.2" stroke-linecap="round"/><path d="M24 12l7 1 1-7" fill="none" stroke="#1f1a22" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="num" id="rebirthv"></span></button>
+  </div>
+
+  <!-- Between-lives trees -->
+  <section id="tree" class="screen" hidden aria-label="Shakti and Siddhi tree">
+    <header class="sbar">
+      <button class="pill" type="button" id="toLotus" hidden>↑ Lotus</button>
+      <div class="wallet num"><span>♥ <b id="trShakti">0</b></span><span>Ψ <b id="trSiddhi">0</b></span></div>
+      <button class="x" type="button" id="treeClose" aria-label="Close">×</button>
+    </header>
+    <div class="scroll" id="treeScroll"><svg id="treeSvg" viewBox="0 0 360 1000" role="img" aria-label="Wheel of Shakti upgrades with the chakra spine of Siddhi upgrades rising from it"></svg></div>
+    <footer class="sfoot">
+      <div class="card" id="treeCard" hidden></div>
+      <p class="hint" id="treeHint"></p>
+      <button class="buy big" type="button" id="treeNext" hidden>Next life</button>
+    </footer>
+  </section>
+  <section id="lotus" class="screen night" hidden aria-label="Karma lotus">
+    <header class="sbar">
+      <div class="wallet num"><span>⌘ <b id="loKarma">0</b></span></div>
+      <button class="x" type="button" id="lotusClose" aria-label="Close">×</button>
+    </header>
+    <div class="scroll center"><svg id="lotusSvg" viewBox="0 0 400 400" role="img" aria-label="Lotus of Karma upgrades on five clockwise and eight counter-clockwise spirals"></svg></div>
+    <footer class="sfoot">
+      <div class="card" id="lotusCard" hidden></div>
+      <p class="hint" id="lotusHint"></p>
+      <div class="row2"><button class="pill" type="button" id="toWheel">↓ Wheel</button><button class="buy big" type="button" id="lotusNext" hidden>Next life</button></div>
+    </footer>
+  </section>
+  <div id="ascendFx" hidden><div class="orb"></div></div>
+
+  <div id="toast" style="opacity:0"></div>
+  <div id="scrim" hidden></div>
+  <section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheettitle">
+    <header><h2 id="sheettitle"></h2><button class="x" type="button" id="sheetx" aria-label="Close">×</button></header>
+    <div id="sheettabs"></div>
+    <div class="body" id="sheetbody"></div>
+  </section>
+</div>
