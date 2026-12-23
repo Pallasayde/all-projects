@@ -331,6 +331,12 @@ body.sdragging,body.sdragging *{user-select:none;-webkit-user-select:none}
 .ghbox input{width:100%;min-height:46px;border-radius:8px;border:1px solid var(--line);background:#0c0e12;color:inherit;padding:0 12px;font-size:16px;margin-bottom:12px}.ghbox a{color:#7fb8ff}.ghbad{color:#ffb3b3}
 .ghrow{display:flex;gap:8px;flex-wrap:wrap}.ghrow .btn{flex:1 1 auto;min-height:44px}
 @media(max-width:820px){.haschip{flex-wrap:wrap;row-gap:4px;height:auto}.haschip #status{order:5;flex:1 1 40%;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.haschip .locchip{order:6}.haschip .pf{order:7}}
+.lrow .btn.on{background:var(--ink);color:var(--bg,#14171c)}
+.selbar{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px;border:1px solid #5ab0ff;border-radius:10px;background:var(--panel)}
+.selbar b{flex:1 1 100%;font-size:14px}.selbar .btn{flex:1 1 calc(50% - 6px);min-height:40px;padding:0 8px}@media(min-width:700px){.selbar .btn{flex:1 1 0}}.selbar .btn:disabled{opacity:.4}
+.selmode .items li[data-sk]::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--mute);box-sizing:border-box}
+.selmode .items li[data-sk].picked{background:#5ab0ff22}.selmode .items li[data-sk].picked::before{content:"✓";border-color:#5ab0ff;background:#5ab0ff;color:#0b1420;font-weight:800;font-size:14px;line-height:18px;text-align:center}
+.selmode .items li:not([data-sk]){opacity:.4;cursor:default}.selmode .items li{user-select:none;-webkit-user-select:none}
 </style></head><body>
 <div class="app">
   <nav class="tabs" role="tablist">
@@ -2687,7 +2693,7 @@ function allFlags(){
   for(const n of flagIndex().keys())f.add(n);
   return [...f].sort((a,b)=>a.localeCompare(b));
 }
-onChange.push(()=>{flagDL.innerHTML=allFlags().map(f=>`<option value="${esc(f)}"></option>`).join("");if(activeTab==="edit"&&!draft&&cat!=="check")renderEditor()});
+onChange.push(()=>{flagDL.innerHTML=allFlags().map(f=>`<option value="${esc(f)}"></option>`).join("");if(activeTab==="edit"&&!draft&&cat!=="check"&&!bulkBusy)renderEditor()});
 const ro=()=>canEdit?"":"disabled";
 const opt=(opts,v)=>opts.map(([val,lab])=>`<option value="${esc(val)}" ${String(val)===String(v??"")?"selected":""}>${esc(lab)}</option>`).join("");
 const sel=(p,v,opts,o={})=>`<select data-p="${p}" ${o.k?`data-k="${o.k}"`:""} ${o.rr?'data-rr="1"':""} ${o.reset?`data-reset="${o.reset}"`:""} ${o.aria?`aria-label="${esc(o.aria)}"`:""} ${ro()}>${opt(opts,v)}</select>`;
@@ -2912,13 +2918,13 @@ async function useExistingTrigger(tid){
   try{await db.collection("things").doc(tid).set(T);C.things[tid]=T;if(dId){await db.collection("things").doc(dId).delete();delete C.things[dId]}
     dirty=false;openEditorDraft("things",tid,C.things[tid],true);status(`Pages moved onto “${name}”`)}catch(e){status("Couldn't move the pages",true)}
 }
-async function duplicateDoc(coll,id){                       // items, enemies, abilities: a full copy named "<name> - Copy"
+async function duplicateDoc(coll,id,bulk){                       // items, enemies, abilities: a full copy named "<name> - Copy"
   const src=C[coll]?.[id];if(!canEdit||!db||!src)return;
-  if(dirty&&!(await askConfirm("This has unsaved changes. Duplicate the saved version?","Duplicate saved version")))return;
+  if(!bulk&&dirty&&!(await askConfirm("This has unsaved changes. Duplicate the saved version?","Duplicate saved version")))return;
   let nid,doc={...structuredClone(src),name:(src.name||"Untitled")+" - Copy",order:Date.now()};
-  if(coll==="tiletypes"){const code=nextCode();if(!code)return status("No free tile codes left (62 tile types at most)",true);doc.code=code;nid="tt_"+code}
+  if(coll==="tiletypes"){const code=nextCode();if(!code){if(bulk)throw new Error("no free tile codes");return status("No free tile codes left (62 tile types at most)",true)}doc.code=code;nid="tt_"+code}
   else nid=uid({items:"it",enemies:"en",abilities:"ab",anims:"an",statuses:"st"}[coll]);
-  try{C[coll][nid]=doc;await db.collection(coll).doc(nid).set(doc);if(coll==="tiletypes")rebuild();dirty=false;openEditorDraft(coll,nid,C[coll][nid],true);status("Duplicated.")}catch(e){status("Couldn't duplicate it",true)}
+  try{C[coll][nid]=doc;await db.collection(coll).doc(nid).set(doc);if(bulk)return nid;if(coll==="tiletypes")rebuild();dirty=false;openEditorDraft(coll,nid,C[coll][nid],true);status("Duplicated.")}catch(e){if(bulk)throw e;status("Couldn't duplicate it",true)}
 }
 function moverMap(who){if(who==="player")return dColl==="things"&&draft?mapOf(draft):null;if(!who||who==="self")return dColl==="things"&&draft?mapOf(draft):null;return C.things[who]?mapOf(C.things[who]):null}
 function moveDestMap(s){const to=s.to||"steps";if(to==="tile")return s.map&&s.map!=="world"?s.map:"world";
@@ -3127,6 +3133,7 @@ function renderList(){
   el.innerHTML=html;
   const fi=$("eFilter");if(fi){fi.addEventListener("input",()=>{filter=fi.value;const pos=fi.selectionStart;renderList();const f2=$("eFilter");f2.focus();f2.setSelectionRange(pos,pos)})}
   const up=$("upl");if(up)up.addEventListener("change",()=>uploadSprites([...up.files]));
+  drawSelect();
 }
 // ---- People & things: sort and filter ----
 const TFS={};let tf={kind:"",where:"",cond:"",condVal:"",step:"",stepVal:"",sort:"loc",open:false};
@@ -3194,7 +3201,15 @@ async function makeDoorPair(){
 }
 function resizeStr(s,ow,oh,nw,nh){let out="";for(let y=0;y<nh;y++)for(let x=0;x<nw;x++)out+=(x<ow&&y<oh&&s[y*ow+x])||".";return out}
 function newRoomStr(w,h){const wall=ttByCode.L?"L":".";let s="";for(let y=0;y<h;y++)for(let x=0;x<w;x++)s+=(x===0||y===0||x===w-1||y===h-1)?wall:".";return s}
-function usesOfSprite(sid){const u=[];for(const [c,id,l] of [...Object.keys(C.enemies).flatMap(id=>[["enemy",id,C.enemies[id].bfront],["enemy",id,C.enemies[id].bback]]),...Object.keys(C.things).flatMap(id=>[["person",id,C.things[id].bfront],["person",id,C.things[id].bback]])])if(l&&l.kind!=="anim"&&l.sprite===sid)u.push(c+" “"+((c==="enemy"?C.enemies:C.things)[id].name||"?")+"” (battle)");for(const id in C.anims)if((C.anims[id].frames||[]).some(f=>f&&f.sprite===sid))u.push("animation “"+(C.anims[id].name||"?")+"”");for(const id in C.tiletypes)if(C.tiletypes[id].sprite===sid)u.push("tile “"+(C.tiletypes[id].name||"?")+"”");for(const id in C.things)if(C.things[id].sprite===sid)u.push(C.things[id].name||"(unnamed)");if(settings().playerSprite===sid)u.push("the player");for(const id in C.enemies||{})if(C.enemies[id].sprite===sid)u.push("enemy “"+(C.enemies[id].name||"?")+"”");for(const id in C.zones||{})if(C.zones[id].sprite===sid)u.push("blobs of zone “"+(C.zones[id].name||"?")+"”");return u}
+// Everything that mentions a sprite, wherever it's mentioned (picture, walk frames, portraits, battle sprites, bubbles, steps, animations, tiles, blobs, status icons, the player…)
+let spriteUseIx=null;
+function usesOfSprite(sid){
+  if(!spriteUseIx){spriteUseIx=new Map();setTimeout(()=>{spriteUseIx=null},0);          // worked out once per redraw
+    const LAB={enemies:"enemy",anims:"animation",tiletypes:"tile",items:"item",abilities:"ability",statuses:"status",rooms:"room",locations:"place",zones:"blobs of zone"};
+    const scan=(v,add)=>{if(typeof v==="string"){if(C.sprites[v])add(v)}else if(v&&typeof v==="object")for(const k in v)scan(v[k],add)};
+    for(const c of ["things",...Object.keys(LAB)])for(const id in C[c]||{}){const d=C[c][id],l=LAB[c]?LAB[c]+" “"+(d.name||"?")+"”":d.name||"(unnamed)",seen=new Set();scan(d,x=>seen.add(x));for(const x of seen)(spriteUseIx.get(x)||spriteUseIx.set(x,[]).get(x)).push(l)}
+    const seen=new Set();for(const id of ["game","synth"])scan((C.settings||{})[id],x=>seen.add(x));for(const x of seen)(spriteUseIx.get(x)||spriteUseIx.set(x,[]).get(x)).push("the player")}
+  return (spriteUseIx.get(sid)||[]).slice()}
 
 function openEditorDraft(coll,id,data,inPlace){
   if(cat!=="all"&&cat!=="flags"||coll==="settings")cat=coll==="things"?thingCat(data||{}):coll;dColl=coll;dId=id;draft=structuredClone(data||{});dirty=!id;
@@ -3561,12 +3576,13 @@ async function deleteDraft(){
   else if(dColl==="flags"){const r=flagIndex().get(draft.name),u=r?r.on.length+r.off.length+r.cond.length:0;if(!(await askConfirm(u?`Remove “${draft.name}” from the Flags tab? It's still used in ${u} place(s), so it will keep showing up here until those are changed.`:"Delete this flag?","Delete")))return}
   else if(dColl==="locations"){if(!(await askConfirm(`Delete this place for good?${placeInfo[dId]?" Its painted tiles will be cleared.":""} Anything that checks “visited ${draft.name||"this place"}” will stop working.`,"Delete")))return}
   else if(!(await askConfirm(isPaintedTrig(draft)?"Delete this trigger for good? Its painted tiles will be erased too.":"Delete this for good?","Delete")))return;
-  if(dColl==="locations"&&draft.code)eraseLayerChar("place",ch=>ch===draft.code);
-  if(isPaintedTrig(draft)&&draft.code){const m=mapOf(draft);eraseLayerChar("trig",ch=>ch===draft.code,m==="world"?[...layerKeys("trig")].filter(k=>!k.startsWith("room:")):["room:"+m])}
-  try{status("Deleting…");
-    if(dColl==="sprites"&&assets&&draft.assetId){try{await assets.delete(draft.assetId)}catch(e){}}
-    await db.collection(dColl).doc(dId).delete();status("Deleted");closeDraft()}catch(e){status("Couldn't delete",true)}
+  try{status("Deleting…");await deleteEntry(dColl,dId,draft);status("Deleted");closeDraft()}catch(e){status("Couldn't delete",true)}
 }
+async function deleteEntry(coll,id,d){                      // no questions asked: erase its painted tiles / picture, then the entry
+  if(coll==="locations"&&d.code)eraseLayerChar("place",ch=>ch===d.code);
+  if(coll==="things"&&isPaintedTrig(d)&&d.code){const m=mapOf(d);eraseLayerChar("trig",ch=>ch===d.code,m==="world"?[...layerKeys("trig")].filter(k=>!k.startsWith("room:")):["room:"+m])}
+  if(coll==="sprites"&&assets&&d.assetId){try{await assets.delete(d.assetId)}catch(e){}}
+  await db.collection(coll).doc(id).delete()}
 const CODES="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 function nextCode(){const used=new Set(Object.values(C.tiletypes).map(t=>t.code));return [...CODES].find(ch=>!used.has(ch))||""}
 function tileUse(code){let n=0;for(const k in cellPaint)if(cellPaint[k].includes(code))n++;return n}
@@ -3732,6 +3748,97 @@ function renderCheck(){
   ${pr}<h4>Progression</h4><ul>${st}</ul>
   ${r.unused.length?`<h4>Flags turned on but never used</h4><p class="muted">${esc(r.unused.map(f=>"“"+f+"”").join(", "))}</p>`:""}</div>`;
 }
+// ======================= Editor lists: Select mode (tick several entries, then Duplicate All / Delete All) =======================
+let selMode=false,selMsg="",bulkBusy=false;const selSet=new Set();      // keys: "coll:id", or "flagname:<name>" for a flag that only exists by being used
+const selRows=()=>[...$("ebody").querySelectorAll("li[data-sk]")];
+const selSplit=k=>{const i=k.indexOf(":");return [k.slice(0,i),k.slice(i+1)]};
+const selExists=k=>{const [c,id]=selSplit(k);return c==="flagname"?!flagDocId(id):!!(C[c]&&C[c][id])};
+function selOff(){selMode=false;selMsg="";selSet.clear()}
+function drawSelect(){                                         // called at the end of every renderList
+  const el=$("ebody");el.classList.toggle("selmode",selMode&&canEdit);if(!canEdit)return;
+  let row=$("eFilter")&&$("eFilter").closest(".lrow");if(!row){row=document.createElement("div");row.className="lrow";row.innerHTML=`<span style="flex:1"></span>`;el.prepend(row)}
+  const b=document.createElement("button");b.type="button";b.className="btn"+(selMode?" on":"");b.id="bSelect";b.textContent="Select";b.setAttribute("aria-pressed",selMode);b.disabled=bulkBusy;
+  row.insertBefore(b,row.querySelector('[data-act="new"]'));
+  if(!selMode)return;
+  for(const li of el.querySelectorAll(".items li")){const o=li.dataset.open,k=o||(li.dataset.flagname!=null?"flagname:"+li.dataset.flagname:"");
+    if(!k||o&&o.startsWith("zones:new:"))continue;              // a painted zone with no settings yet: nothing to copy or delete
+    li.dataset.sk=k;li.setAttribute("role","checkbox")}
+  for(const k of [...selSet])if(!selExists(k))selSet.delete(k);
+  const bar=document.createElement("div");bar.className="selbar";bar.id="selBar";row.insertAdjacentElement("afterend",bar);const eh=document.querySelector("#tab-edit .ehead");bar.style.top=(eh?eh.offsetHeight:0)+"px";
+  if(cat==="synth"&&!selMsg&&!el.querySelector("li[data-sk]"))selMsg="Only modules can be selected here, and there are none yet.";
+  drawSelBar()}
+function drawSelBar(){const bar=$("selBar");if(!bar)return;const rows=selRows(),shown=new Set(rows.map(r=>r.dataset.sk)),n=selSet.size,hid=[...selSet].filter(k=>!shown.has(k)).length;
+  for(const r of rows){const on=selSet.has(r.dataset.sk);r.classList.toggle("picked",on);r.setAttribute("aria-checked",on)}
+  const dis=x=>x||bulkBusy?"disabled":"",noDup=n>0&&[...selSet].every(k=>k.startsWith("zones:"));
+  bar.innerHTML=`<b aria-live="polite">${selMsg?esc(selMsg):`${n} selected${hid?` (${hid} not shown by the current search or filters)`:""}`}</b>
+    <button type="button" class="btn" data-sb="all" ${dis(!rows.some(r=>!selSet.has(r.dataset.sk)))}>Select All</button><button type="button" class="btn" data-sb="none" ${dis(!n)}>Deselect All</button>
+    <button type="button" class="btn" data-sb="dup" ${dis(!n||noDup)} ${noDup?'title="A spawn zone\'s settings belong to its painted patch, so they can\'t be copied on their own"':""}>Duplicate All</button><button type="button" class="btn dang" data-sb="del" ${dis(!n)}>Delete All</button>`}
+$("ebody").addEventListener("click",e=>{
+  if(e.target.closest("#bSelect")){e.stopImmediatePropagation();if(bulkBusy)return;const on=!selMode;selOff();selMode=on;renderList();return}
+  if(!selMode||draft)return;
+  const sb=e.target.closest("[data-sb]");
+  if(sb){e.stopImmediatePropagation();if(bulkBusy)return;selMsg="";const a=sb.dataset.sb;
+    if(a==="all")selRows().forEach(r=>selSet.add(r.dataset.sk));else if(a==="none")selSet.clear();else if(a==="dup")return bulkDuplicate();else return bulkDelete();
+    return drawSelBar()}
+  const li=e.target.closest(".items li");if(!li)return;e.stopImmediatePropagation();e.preventDefault();if(bulkBusy||!li.dataset.sk)return;
+  selMsg="";const k=li.dataset.sk;selSet.has(k)?selSet.delete(k):selSet.add(k);drawSelBar()},true);
+$("cats").addEventListener("click",e=>{if(e.target.closest("[data-cat]")&&!bulkBusy&&!draft)selOff()},true);
+
+const plural=(n,one,many)=>n+" "+(n===1?one:many||one+"s");
+const selPick=c=>[...selSet].map(selSplit).filter(([k])=>k===c).map(([,id])=>id);
+async function bulkRun(label,jobs){                            // jobs: [fn]; carries on past a failure and counts them
+  bulkBusy=true;let ok=0,bad=0;
+  try{for(const j of jobs){selMsg=`${label} ${ok+bad+1} of ${jobs.length}…`;drawSelBar();try{await j();ok++}catch(e){console.error(e);bad++}}
+    if(pendingPaint.size){clearTimeout(paintTimer);await flushPaint()}}
+  finally{bulkBusy=false}
+  return {ok,bad}}
+function bulkEnd(msg,bad){rebuild();selSet.clear();selMsg=msg;renderList();status(msg,!!bad)}
+
+async function duplicateSprite(id){const s=C.sprites[id],r0=await fetch(blobURL(s.assetId));if(!r0.ok)throw new Error("picture not found");const b=await r0.blob();
+  const r=await assets.upload(new File([b],(s.name||"sprite").replace(/[^\w\- ]+/g,"")+".png",{type:b.type||"image/png"})),nid=uid("sp"),T={...structuredClone(s),name:(s.name||"Sprite")+" - Copy",assetId:r.id,order:Date.now()};delete T.importedFrom;
+  await db.collection("sprites").doc(nid).set(T);C.sprites[nid]=T;
+  const p=C.paproj&&C.paproj[id];if(p){let j=p.proj;try{const o=JSON.parse(p.proj);o.spriteId=nid;o.fname=T.name;j=JSON.stringify(o)}catch(_){}const P2={...p,proj:j,t:Date.now()};await db.collection("paproj").doc(nid).set(P2);C.paproj[nid]=P2}}   // its Pixel Art layers too
+async function bulkDuplicate(){
+  if(!canEdit||!db)return;const room=new Set(selPick("rooms")),skip=[];
+  const need=[["tiletypes","tile type"],["locations","place"]];
+  for(const [c,l] of need){const n=selPick(c).length,free=CODES.length-new Set(Object.values(C[c]).map(d=>d.code).filter(Boolean)).size;
+    if(n>free){selMsg=`There's only room for ${plural(free,"more "+l)} (62 at most). Select fewer.`;return drawSelBar()}}
+  const things=selPick("things").filter(id=>!room.has(mapOf(C.things[id]))),inRooms=selPick("things").length-things.length;   // a copied room already brings copies of what's in it
+  const jobs=[];let o=Date.now();
+  for(const id of selPick("rooms"))jobs.push(()=>duplicateRoom(id,true));
+  for(const id of things)jobs.push(()=>duplicateThing(id,true));
+  for(const c of ["items","enemies","abilities","anims","statuses","tiletypes"])for(const id of selPick(c))jobs.push(()=>duplicateDoc(c,id,true));
+  for(const id of selPick("sprites"))jobs.push(()=>duplicateSprite(id));
+  for(const id of selPick("locations"))jobs.push(async()=>{const d={...structuredClone(C.locations[id]),name:(C.locations[id].name||"Place")+" - Copy",code:nextPlaceCode(),seeded:true,order:Date.now()},n=uid("loc");C.locations[n]=d;await db.collection("locations").doc(n).set(d)});
+  const names=new Set([...flagIndex().keys()]);
+  for(const [c,id] of [...selSet].map(selSplit).filter(([c])=>c==="flags"||c==="flagname"))jobs.push(async()=>{const s=c==="flags"?C.flags[id]:{name:id};let n=s.name+" - Copy",i=2;while(names.has(n))n=s.name+" - Copy "+i++;names.add(n);const d={...structuredClone(s),name:n,order:Date.now()},k=uid("fl");C.flags[k]=d;await db.collection("flags").doc(k).set(d)});
+  const z=selPick("zones").length;
+  if(jobs.length>=20&&!(await askConfirm(`Duplicate ${jobs.length} entries?`,"Duplicate All")))return;
+  const {ok,bad}=await bulkRun("Duplicating",jobs);
+  bulkEnd(`Duplicated ${ok}.`+(bad?` ${bad} couldn't be duplicated.`:"")+(z?` ${plural(z,"spawn zone")} skipped: their settings belong to their painted patch.`:"")+(inRooms?` Things inside a duplicated room were copied with it.`:"")+(selPick("locations").length?" Copied places aren't painted anywhere yet.":""),bad)}
+
+async function bulkDelete(){
+  if(!canEdit||!db)return;const all=[...selSet].map(selSplit),undef=all.filter(([c])=>c==="flagname").length,docs=all.filter(([c])=>c!=="flagname"&&c!=="sprites"),spr=selPick("sprites"),notes=[];
+  // a sprite can go if nothing that stays behind still uses it
+  const held=()=>spr.filter(id=>usesOfSprite(id).length);
+  const cut=docs.map(([c,id])=>[c,id,C[c][id]]);for(const [c,id] of cut)delete C[c][id];spriteUseIx=null;let kept;try{kept=new Set(held())}finally{for(const [c,id,d] of cut)C[c][id]=d;spriteUseIx=null}
+  const n=docs.length+spr.length-kept.size;
+  if(!n){selMsg=kept.size?`Nothing deleted: ${kept.size===1?"that sprite is":"those sprites are"} still used by something. Change that first.`:`Nothing to delete: ${undef===1?"this flag only exists":"these flags only exist"} because something uses ${undef===1?"it":"them"}.`;return drawSelBar()}
+  const shown=new Set(selRows().map(r=>r.dataset.sk)),hid=[...selSet].filter(k=>!shown.has(k)).length;
+  if(hid)notes.push(`${hid} of the selected entries ${hid===1?"isn't":"aren't"} shown by the current search or filters.`);
+  const rs=selPick("rooms"),gone=new Set(selPick("things")),inside=Object.keys(C.things).filter(id=>rs.includes(mapOf(C.things[id]))&&!gone.has(id)).length,doors=new Set(rs.flatMap(r=>entrancesOf(r).map(x=>Array.isArray(x)?x[0]:x))).size;
+  if(inside)notes.push(`${plural(inside,"thing")} inside the deleted rooms will be hidden.`);if(doors)notes.push(`${plural(doors,"door")} lead${doors===1?"s":""} into them.`);
+  const tt=selPick("tiletypes").filter(id=>tileUse(C.tiletypes[id].code)).length;if(tt)notes.push(`${plural(tt,"tile type")} ${tt===1?"is":"are"} painted on the map; those tiles go back to their default look.`);
+  const it=selPick("items").filter(itemInUse).length;if(it)notes.push(`${plural(it,"item")} ${it===1?"is":"are"} used in conditions or steps.`);
+  const pl=selPick("locations").filter(id=>placeInfo[id]).length;if(pl)notes.push(`${plural(pl,"place")} will lose ${pl===1?"its":"their"} painted tiles.`);
+  const tr=[...gone].filter(id=>isPaintedTrig(C.things[id])&&C.things[id].code).length;if(tr)notes.push(`${plural(tr,"painted trigger")} will be erased from the map.`);
+  const ix=flagIndex(),fl=selPick("flags").filter(id=>{const r=ix.get(C.flags[id].name);return r&&(r.on.length||r.off.length||r.cond.length)}).length;if(fl)notes.push(`${plural(fl,"flag")} ${fl===1?"is":"are"} still used, so ${fl===1?"it":"they"} will keep showing in the Flags tab.`);
+  if(kept.size)notes.push(`${plural(kept.size,"sprite")} will be kept, because something still uses ${kept.size===1?"it":"them"}.`);
+  if(!(await askConfirm(`Delete ${n===1?"1 entry":n+" entries"} for good? ${notes.join(" ")}`.trim(),n===1?"Delete":`Delete ${n}`)))return;
+  const jobs=docs.map(([c,id])=>async()=>{const d=C[c][id];if(!d)return;await deleteEntry(c,id,d);delete C[c][id]});
+  for(const id of spr)if(!kept.has(id))jobs.push(async()=>{if(usesOfSprite(id).length)throw new Error("still used");await deleteEntry("sprites",id,C.sprites[id]);delete C.sprites[id]});
+  const {ok,bad}=await bulkRun("Deleting",jobs);
+  bulkEnd(`Deleted ${ok}.`+(bad?` ${bad} couldn't be deleted.`:"")+(kept.size?` ${plural(kept.size,"sprite")} kept (still in use).`:""),bad)}
 
 // ======================= Animations: editor (tab, form, sprite-sheet cutter, Play animation step) =======================
 const animOpts=(none="— animation —")=>[["",none],...byOrder("anims").map(id=>[id,C.anims[id].name||"(unnamed)"])];
@@ -4901,9 +5008,9 @@ $("ebody").addEventListener("click",async e=>{
 document.addEventListener("keydown",e=>{const li=e.target.closest&&e.target.closest('[data-rv="link"]');if(li&&(e.key==="Enter"||e.key===" ")){e.preventDefault();li.click()}});
 
 // ---------- duplicate a room with everything in it ----------
-async function duplicateRoom(rid){
+async function duplicateRoom(rid,bulk){
   const src=C.rooms[rid];if(!canEdit||!db||!src)return;
-  if(dirty&&!(await askConfirm("Save or discard this room's unsaved changes first — duplicate the saved version?","Duplicate saved version")))return;
+  if(!bulk&&dirty&&!(await askConfirm("Save or discard this room's unsaved changes first — duplicate the saved version?","Duplicate saved version")))return;
   const nid=uid("rm"),o=Date.now(),notes=[];
   const room={...structuredClone(src),name:(src.name||"Room")+" - Copy",t:roomStr(rid),order:o,
     spawns:(src.spawns||[]).map(s=>({...s,id:uid("sp")}))};
@@ -4919,23 +5026,24 @@ async function duplicateRoom(rid){
     fix(T.pages);fix(T.appearsWhen);return [idMap[id],T]});
   const zones=byOrder("zones").filter(id=>(C.zones[id].map||"world")===rid).map(id=>[uid("z"),{...structuredClone(C.zones[id]),map:nid,order:o}]);
   try{
-    status("Duplicating room…");C.rooms[nid]=room;await db.collection("rooms").doc(nid).set(room);
+    if(!bulk)status("Duplicating room…");C.rooms[nid]=room;await db.collection("rooms").doc(nid).set(room);
     for(const [id,T] of docs){C.things[id]=T;await db.collection("things").doc(id).set(T)}
     for(const [id,Z] of zones){C.zones[id]=Z;await db.collection("zones").doc(id).set(Z)}
     for(const name of ["spawn","trig","deco","over"]){const L=LAYERS[name];let s=layerStr(name,"room:"+rid);if(/^\.*$/.test(s))continue;
       if(name==="trig")s=[...s].map(ch=>ch==="."?ch:codeMap[ch]||".").join("");   // repaint with the copies' codes; anything else is dropped
       paintLocal[L.pre+"room:"+nid]=s;queuePaintSave(L.pre+"room:"+nid)}
     ["spawn","trig","deco","over"].forEach(n=>layerChanged(n));clearTimeout(paintTimer);await flushPaint();
+    if(bulk)return nid;
     dirty=false;openEditorDraft("rooms",nid,C.rooms[nid],true);
     status(`Duplicated: ${docs.length} thing(s), ${room.spawns.length} spawn point(s)${zones.length?`, ${zones.length} spawn zone(s)`:""}. Doors outside still lead to the original.`+(notes.length?" "+notes.join("; "):""));
-  }catch(e){status("Couldn't finish duplicating the room",true)}
+  }catch(e){if(bulk)throw e;status("Couldn't finish duplicating the room",true)}
 }
 $("ebody").addEventListener("click",e=>{if(e.target.closest('[data-rv="duproom"]'))duplicateRoom(dId)});
 
 // ---------- duplicate one person / object / trigger ----------
-async function duplicateThing(id){
+async function duplicateThing(id,bulk){
   const src=C.things[id];if(!canEdit||!db||!src)return;
-  if(dirty&&!(await askConfirm("This has unsaved changes. Duplicate the saved version?","Duplicate saved version")))return;
+  if(!bulk&&dirty&&!(await askConfirm("This has unsaved changes. Duplicate the saved version?","Duplicate saved version")))return;
   const nid=uid("t"),T=normPages(structuredClone(src));T.name=(T.name||"Thing")+" - Copy";T.order=Date.now();
   const fix=v=>{if(Array.isArray(v)){v.forEach(fix);return}if(!v||typeof v!=="object")return;for(const k of ["who","to"])if(v[k]===id)v[k]=nid;for(const k in v)if(typeof v[k]==="object")fix(v[k])};
   fix(T.pages);let note="";
@@ -4946,8 +5054,8 @@ async function duplicateThing(id){
       const spot=[[w,0],[0,h],[-w,0],[0,-h]].map(([dx,dy])=>[x0+dx,y0+dy]).find(([x,y])=>free(x,y));
       if(spot){if(m==="world"){const f=fromWorld(spot[0],spot[1]);Object.assign(T,{c:f.c,r:f.r,x:f.x,y:f.y})}else Object.assign(T,{x:spot[0]+1,y:spot[1]+1});note=" Placed next to the original."}
       else note=" It's on the same tile as the original — move it."}}
-  try{C.things[nid]=T;buildTrigTiles();await db.collection("things").doc(nid).set(T);dirty=false;openEditorDraft("things",nid,C.things[nid],true);status("Duplicated."+note)}
-  catch(e){status("Couldn't duplicate it",true)}
+  try{C.things[nid]=T;buildTrigTiles();await db.collection("things").doc(nid).set(T);if(bulk)return nid;dirty=false;openEditorDraft("things",nid,C.things[nid],true);status("Duplicated."+note)}
+  catch(e){if(bulk)throw e;status("Couldn't duplicate it",true)}
 }
 
 // ======================= Flags tab =======================
