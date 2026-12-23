@@ -5,11 +5,11 @@
 }
 
 :root {
-  --page: #afbcba;
-  --panel: #95afac;
-  --ink: #1a1a1a;
-  --soft: #37403f;
-  --link: #003f80;
+  --page: #8a9a92;
+  --panel: #609060;
+  --ink: #101010;
+  --soft: #202826;
+  --link: #00264f;
 }
 
 * { box-sizing: border-box; }
