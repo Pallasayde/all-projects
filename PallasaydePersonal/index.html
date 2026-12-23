@@ -48,6 +48,10 @@
     select { font: inherit; color: inherit; width: 100%; min-height: 44px; background: #a6b5ac; border: 1px solid #000; padding: .4rem; }
     label.wide { flex: 1 1 100%; }
     iframe { width: 100%; height: 80vh; border: 1px solid #000; background: #fff; margin-top: 1rem; }
+    .pdf { margin-top: 1rem; }
+    .pdf .page { position: relative; background: #fff; border: 1px solid #000; margin: 0 auto 1rem; max-width: 100%; }
+    .pdf canvas { display: block; width: 100%; height: 100%; }
+    .pdf .count { color: var(--soft); font-size: .85rem; text-align: center; margin: -.6rem 0 1rem; }
   </style>
 </head>
 <body>
@@ -284,14 +288,52 @@
         else if (ext === "txt") body = el("article", {}, el("p", { className: "pre", textContent: new TextDecoder().decode(buf) }));
         else if (ext === "html" || ext === "htm") { body = el("iframe", { title: x.name, srcdoc: new TextDecoder().decode(buf) }); body.setAttribute("sandbox", "allow-scripts allow-popups"); }   // kept apart, so it can't reach the key
         else if (type.startsWith("image/")) body = el("img", { src: url, alt: x.name, style: "max-width:100%;margin-top:1rem" });
-        else if (ext === "pdf" && navigator.pdfViewerEnabled) body = el("iframe", { title: x.name, src: url });
+        else if (ext === "pdf") body = await pdfView(buf, x.name, url);
         else body = el("p", { className: "lede", textContent: "This kind of file can't be shown here. Download it to open it." });
         $("doc").replaceChildren(body); say(""); show("reader"); history.pushState({ doc: 1 }, ""); scrollTo(0, 0);
       } catch (e) { say(e.status === 404 ? (x.note && !await canSeeNotes().catch(() => true) ? NO_NOTES : "That document isn't there anymore. It may have been moved or renamed.") : e.message, true); }
       finally { busy = false; }
     }
+    // PDFs are drawn by PDF.js (kept in /site/pdfjs/), so they show the same on every browser, phones included.
+    // Pages are drawn only as they come near the screen, and drawn again sharper if the page width changes.
+    let pdfjs = null, pdfDoc = null, pdfStop = null;
+    const PDFJS = new URL("../site/pdfjs/", location.href).href;
+    async function pdfView(buf, name, url) {
+      try {
+        if (!pdfjs) { pdfjs = await import(PDFJS + "pdf.min.mjs"); pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs"; }
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)), standardFontDataUrl: PDFJS + "standard_fonts/",
+          cMapUrl: PDFJS + "cmaps/", cMapPacked: true, wasmUrl: PDFJS + "wasm/" }).promise;
+        closePdf(); pdfDoc = doc;
+        const box = el("div", { className: "pdf" }), pages = [];
+        for (let n = 1; n <= doc.numPages; n++) {
+          const pg = await doc.getPage(n), v = pg.getViewport({ scale: 1 });
+          const holder = el("div", { className: "page" }); holder.style.aspectRatio = `${v.width} / ${v.height}`; holder.style.width = v.width * 1.5 + "px";
+          pages.push({ pg, holder, drawnAt: 0, task: null });
+          box.append(holder); if (doc.numPages > 1) box.append(el("p", { className: "count", textContent: `${n} / ${doc.numPages}` }));
+        }
+        const draw = async p => {
+          const w = p.holder.clientWidth; if (!w || Math.abs(w - p.drawnAt) < 2 || p.task) return;
+          const base = p.pg.getViewport({ scale: 1 }), dpr = Math.min(devicePixelRatio || 1, 3);
+          let scale = w / base.width * dpr; const most = 16e6 / (base.width * base.height); if (scale * scale > most) scale = Math.sqrt(most);   // phones refuse very large pictures
+          const vp = p.pg.getViewport({ scale }), c = el("canvas"); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+          p.drawnAt = w; p.task = p.pg.render({ canvas: c, canvasContext: c.getContext("2d"), viewport: vp, annotationMode: pdfjs.AnnotationMode.ENABLE });
+          try { await p.task.promise; p.holder.replaceChildren(c); } catch (_) { p.drawnAt = 0; } finally { p.task = null; }
+        };
+        const near = new Set(), io = new IntersectionObserver(es => { for (const e of es) { const p = pages.find(q => q.holder === e.target); if (e.isIntersecting) { near.add(p); draw(p); } else near.delete(p); } }, { rootMargin: "100% 0px" });
+        pages.forEach(p => io.observe(p.holder));
+        let t; const resized = () => { clearTimeout(t); t = setTimeout(() => near.forEach(draw), 250); };
+        addEventListener("resize", resized);
+        pdfStop = () => { io.disconnect(); removeEventListener("resize", resized); clearTimeout(t); pages.forEach(p => p.task && p.task.cancel()); };
+        return box;
+      } catch (e) {
+        if (navigator.pdfViewerEnabled) return el("iframe", { title: name, src: url });
+        return el("p", { className: "lede", textContent: "This PDF couldn't be shown here. Download it to open it." });
+      }
+    }
+    function closePdf() { if (pdfStop) pdfStop(); pdfStop = null; if (pdfDoc) pdfDoc.destroy(); pdfDoc = null; }
+
     $("back").onclick = () => history.back();
-    addEventListener("popstate", () => { if ($("reader").hidden) return; $("doc").replaceChildren(); urls.forEach(u => URL.revokeObjectURL(u)); urls = []; show("home"); });
+    addEventListener("popstate", () => { if ($("reader").hidden) return; closePdf(); $("doc").replaceChildren(); urls.forEach(u => URL.revokeObjectURL(u)); urls = []; show("home"); });
     $("save").onclick = () => el("a", { href: openFile.url, download: openFile.name }).click();
     $("lock").onsubmit = e => { e.preventDefault(); const v = $("key").value.trim(); if (!v) return; key = v; $("key").value = ""; load(); };
     load();
