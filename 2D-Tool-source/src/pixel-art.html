@@ -250,7 +250,7 @@ body.animmode #main,body.animmode .drawbar,body.animmode #topScroll{display:none
         <button id="lImp">Add piece</button><button id="lTrace">Trace img</button><button id="lMerge">Merge ↓</button><button id="lRen">Rename</button>
       </div>
       <div class="row"><button id="lClr" class="wide">Clear layer</button><button id="lDel" class="danger wide">Delete layer</button></div>
-      <p class="hint"><b>Colour filter</b>: paint in colour on a filter layer above a grayscale piece. Each pixel keeps the lightness of the layers below and takes the hue and saturation of your colour.<br><b>Trace img</b>: adds a full-resolution image behind all your pixel layers. It isn't exported.</p>
+      <p class="hint"><b>Colour filter</b>: paint in colour on a filter layer above a grayscale piece. Each pixel keeps the lightness of the layers below and takes the hue and saturation of your colour.<br><b>Trace img</b>: adds a full-resolution image behind all your pixel layers. It isn't exported. Pick takes its colours wherever your pixels are empty; select the trace layer to pick from it under your pixels too.</p>
     </div>
 
     <!-- COLOUR -->
@@ -553,13 +553,26 @@ function flood(x,y){
     if(er)d[i]=d[i+1]=d[i+2]=d[i+3]=0;else{d[i]=r;d[i+1]=gg;d[i+2]=b;d[i+3]=255}st.push(xx+1,yy,xx-1,yy,xx,yy+1,xx,yy-1)}
   L.x.putImageData(id,0,0);return true;
 }
-function pickAt(x,y){
-  if(!inB(x,y))return false;
-  const d=composite().getContext('2d').getImageData(x,y,1,1).data;
+// A trace image's own colour (not faded by its opacity) at a spot on the screen: the average of the image pixels shown in that one screen pixel
+function traceColor(L,sx,sy){
+  const k=S.zoom*L.ts,ix=(sx-S.ox-L.tx*S.zoom)/k,iy=(sy-S.oy-L.ty*S.zoom)/k;
+  if(ix<0||iy<0||ix>=L.img.width||iy>=L.img.height)return null;
+  const n=Math.max(1,Math.min(64,Math.round(1/k))),q=newCanvas(n,n).getContext('2d',{willReadFrequently:true}),o=(n-1)/2;
+  q.drawImage(L.img,Math.round(o)-Math.floor(ix),Math.round(o)-Math.floor(iy));
+  const d=q.getImageData(0,0,n,n).data;let r=0,gg=0,b=0,a=0;
+  for(let i=0;i<d.length;i+=4){const w=d[i+3];r+=d[i]*w;gg+=d[i+1]*w;b+=d[i+2]*w;a+=w}
+  return a?[Math.round(r/a),Math.round(gg/a),Math.round(b/a),255]:null;
+}
+// Eyedropper: a trace layer selected in Layers is picked from first; otherwise your pixels, then the trace images showing through where they're empty
+function pickAt(sx,sy){
+  const[x,y]=toDoc(sx,sy);if(!inB(x,y))return false;
+  const L=curL();let d=L.type==='trace'&&L.visible&&L.opacity?traceColor(L,sx,sy):null;
+  if(!d)d=composite().getContext('2d').getImageData(x,y,1,1).data;
+  if(d[3]===0)for(let i=S.layers.length-1;i>=0;i--){const t=S.layers[i];if(t.type!=='trace'||!t.visible||!t.opacity)continue;const c=traceColor(t,sx,sy);if(c){d=c;break}}
   if(d[3]===0){toast('Transparent pixel');return false}
   S.erase=false;setColor(rgbHex(d[0],d[1],d[2]),true);markTools();return true;
 }
-function pick(x,y){if(pickAt(x,y))setTool(S.prevTool==='pick'?'pen':S.prevTool)}
+function pick(sx,sy){if(pickAt(sx,sy))setTool(S.prevTool==='pick'?'pen':S.prevTool)}
 const norm=(x0,y0,x1,y1)=>({x:Math.min(x0,x1),y:Math.min(y0,y1),w:Math.abs(x1-x0)+1,h:Math.abs(y1-y0)+1});
 const cropRect=()=>{const s=S.crop;return norm(s.x0,s.y0,s.x1,s.y1)};
 function paintable(){const L=curL();
@@ -652,7 +665,7 @@ function startTool(sx,sy){
   if(t==='rect'){if(!paintable())return;stroke={type:'rect',x0:x,y0:y,x1:x,y1:y};draw(false)}
   else if(t==='pen'){if(!paintable())return;stroke={type:'paint',before:snap(),lx:x,ly:y};plot(x,y);draw()}
   else if(t==='fill'){if(!paintable())return;const b=snap();if(flood(x,y)){pushUndo(b);changed()}}
-  else if(t==='pick')pick(x,y);
+  else if(t==='pick')pick(sx,sy);
   else if(t==='crop'){stroke={type:'crop'};S.crop={x0:x,y0:y,x1:x,y1:y};updCrop();draw(false)}
   else if(t==='move'){
     if(L.type==='trace')stroke={type:'tmove',before:snap(),sx,sy,tx:L.tx,ty:L.ty};
@@ -713,7 +726,7 @@ view.addEventListener('pointerdown',e=>{
   if(closeSheets()&&ptrs.size===0)return;
   if(S.kc){S.kc=null;heldNum=null;kAnchor=null;draw(false);updInfo()}
   const p=pos(e);
-  if(e.pointerType==='mouse'&&e.button===2){const[x,y]=toDoc(p.x,p.y);pickAt(x,y);return}
+  if(e.pointerType==='mouse'&&e.button===2){pickAt(p.x,p.y);return}
   try{view.setPointerCapture(e.pointerId)}catch(_){}
   ptrs.set(e.pointerId,p);
   if(ptrs.size===2){if(stroke)cancelStroke();const[a,b]=[...ptrs.values()];
